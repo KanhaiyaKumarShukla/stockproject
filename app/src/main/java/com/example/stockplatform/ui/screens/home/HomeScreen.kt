@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -38,7 +39,7 @@ fun HomeScreen(navController: NavController) {
                         icon = {
                             when (index) {
                                 0 -> Icon(Icons.Default.Explore, contentDescription = title)
-                                1 -> Icon(Icons.Default.Star, contentDescription = title)
+                                1 -> Icon(Icons.Default.Bookmarks, contentDescription = title)
                             }
                         },
                         label = { Text(title) },

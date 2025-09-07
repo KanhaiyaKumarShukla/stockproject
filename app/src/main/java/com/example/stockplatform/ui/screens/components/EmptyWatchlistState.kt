@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.StarOutline
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
@@ -27,7 +28,7 @@ fun EmptyWatchlistState(onCreateClick: () -> Unit, modifier: Modifier = Modifier
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            imageVector = Icons.Default.StarOutline,
+            imageVector = Icons.Filled.BookmarkBorder,
             contentDescription = "Empty watchlist",
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)

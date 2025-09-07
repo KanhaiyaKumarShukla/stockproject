@@ -152,6 +152,8 @@ dependencies {
     implementation(libs.vico.compose.m2)
     implementation(libs.vico.compose.m3)
     implementation(libs.vico.views)
+
+    implementation("androidx.compose.material:material-icons-extended:1.7.0")
 }
 /*
 plugins {

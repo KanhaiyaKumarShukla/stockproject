@@ -8,6 +8,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.BookmarkRemove
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +29,8 @@ import com.example.stockplatform.ui.screens.components.CompanyOverviewSection
 import com.example.stockplatform.ui.screens.components.ErrorMessage
 import com.example.stockplatform.ui.screens.components.LoadingIndicator
 import com.example.stockplatform.ui.screens.components.StockChart
+import com.example.stockplatform.ui.screens.dialog.AddToWatchlistDialog
+import com.example.stockplatform.ui.screens.watchlist.WatchlistViewModel
 import kotlin.io.path.Path
 import kotlin.io.path.moveTo
 
@@ -31,7 +38,9 @@ import kotlin.io.path.moveTo
 @Composable
 fun ProductScreen(symbol: String, navController: NavController) {
     val viewModel: ProductViewModel = hiltViewModel()
+    val watchlistViewModel: WatchlistViewModel = hiltViewModel()
     var selectedTimeRange by remember { mutableStateOf(TimeRange.ONE_DAY) }
+    var showWatchlistDialog by remember { mutableStateOf(false) }
 
     val companyOverview by viewModel.companyOverview.collectAsState()
     val timeSeries by viewModel.timeSeries.collectAsState()
@@ -41,11 +50,29 @@ fun ProductScreen(symbol: String, navController: NavController) {
 
     LaunchedEffect(symbol) {
         viewModel.loadProductData(symbol)
+        watchlistViewModel.loadWatchlists()
     }
 
     // Load data when time range changes
     LaunchedEffect(selectedTimeRange) {
         viewModel.setTimeRange(selectedTimeRange)
+    }
+
+    LaunchedEffect(showWatchlistDialog) {
+        if (showWatchlistDialog) {
+            watchlistViewModel.loadWatchlists()
+        }
+    }
+
+    // In ProductScreen, add this to watch for newly created watchlists
+    val createdWatchlistId by watchlistViewModel.createdWatchlistId.collectAsState()
+
+    LaunchedEffect(createdWatchlistId) {
+        createdWatchlistId?.let { watchlistId ->
+            viewModel.addToSpecificWatchlist(watchlistId)
+            watchlistViewModel.clearCreatedWatchlistId()
+            showWatchlistDialog = false
+        }
     }
     Scaffold(
         topBar = {
@@ -70,15 +97,31 @@ fun ProductScreen(symbol: String, navController: NavController) {
                 ),
                 actions = {
                     IconButton(
-                        onClick = { viewModel.toggleWatchlist() },
+                        onClick = {
+                            if (isInWatchlist) {
+                                viewModel.toggleWatchlist()
+                            } else {
+                                showWatchlistDialog = true
+                            }
+                        },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
-                            imageVector = if (isInWatchlist) Icons.Filled.Star else Icons.Filled.AddCircleOutline,
-                            contentDescription = if (isInWatchlist) "Remove from watchlist" else "Add to watchlist",
-                            tint = if (isInWatchlist) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(28.dp)
-                        )
+                        if (error != null && error!!.contains("watchlist", ignoreCase = true)) {
+                            // Show error icon if watchlist operation failed
+                            Icon(
+                                imageVector = Icons.Default.Error,
+                                contentDescription = "Watchlist error",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (isInWatchlist) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                                contentDescription = if (isInWatchlist) "Remove from watchlist" else "Add to watchlist",
+                                tint = if (isInWatchlist) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
                     }
                 }
             )
@@ -133,6 +176,19 @@ fun ProductScreen(symbol: String, navController: NavController) {
                     // Company overview
                     CompanyOverviewSection(companyOverview)
                 }
+            }
+            if (showWatchlistDialog) {
+                AddToWatchlistDialog(
+                    symbol = symbol,
+                    onDismiss = { showWatchlistDialog = false },
+                    onWatchlistSelected = { watchlistId ->
+                        viewModel.addToSpecificWatchlist(watchlistId)
+                        showWatchlistDialog = false
+                    },
+                    onCreateNewWatchlist = { watchlistName ->
+                        watchlistViewModel.createWatchlist(watchlistName)
+                    }
+                )
             }
         }
     }
@@ -229,124 +285,6 @@ fun TimeRangeSelector(selectedRange: TimeRange, onRangeSelected: (TimeRange) -> 
     }
 }
 
-
-@Composable
-fun CompanyOverviewSection(overview: CompanyOverview?) {
-    if (overview == null) return
-
-    Card(
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Company Overview",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-
-            Text(
-                text = overview.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-
-            // Key metrics
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Sector",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = overview.sector,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Industry",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = overview.industry,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                }
-            }
-
-            // Financial metrics
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Market Cap",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = overview.marketCap,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "P/E Ratio",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = overview.peRatio,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Dividend Yield",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = overview.dividendYield,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                }
-            }
-        }
-    }
-}
 
 enum class TimeRange(val displayName: String) {
     ONE_DAY("1D"),

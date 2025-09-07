@@ -2,6 +2,7 @@ package com.example.stockplatform.data.model
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import com.example.stockplatform.data.local.entity.StockEntity
 import com.example.stockplatform.data.local.entity.WatchlistEntity
 
 @Entity(
@@ -12,6 +13,12 @@ import com.example.stockplatform.data.local.entity.WatchlistEntity
             entity = WatchlistEntity::class,
             parentColumns = ["id"],
             childColumns = ["watchlistId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = StockEntity::class,
+            parentColumns = ["symbol"],
+            childColumns = ["symbol"],
             onDelete = ForeignKey.CASCADE
         )
     ]

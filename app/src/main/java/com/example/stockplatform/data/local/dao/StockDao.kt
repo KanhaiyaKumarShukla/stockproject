@@ -21,4 +21,7 @@ interface StockDao {
 
     @Query("SELECT * FROM stocks WHERE type = :type")
     suspend fun getStocksByTypeOnce(type: String): List<StockEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStock(stock: StockEntity)
 }

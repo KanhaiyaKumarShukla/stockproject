@@ -37,6 +37,9 @@ class WatchlistViewModel @Inject constructor(
     private val _showCreateDialog = MutableStateFlow(false)
     val showCreateDialog: StateFlow<Boolean> = _showCreateDialog.asStateFlow()
 
+    private val _watchlistCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val watchlistCounts: StateFlow<Map<Long, Int>> = _watchlistCounts.asStateFlow()
+
     fun loadWatchlists() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -45,6 +48,11 @@ class WatchlistViewModel @Inject constructor(
             try {
                 repository.getWatchlists().collect { watchlists ->
                     _watchlists.value = watchlists
+                    val counts = mutableMapOf<Long, Int>()
+                    watchlists.forEach { watchlist ->
+                        counts[watchlist.id] = repository.getWatchlistStockCount(watchlist.id)
+                    }
+                    _watchlistCounts.value = counts
                     _isLoading.value = false
                 }
             } catch (e: Exception) {
@@ -52,6 +60,13 @@ class WatchlistViewModel @Inject constructor(
                 _isLoading.value = false
             }
         }
+    }
+    private suspend fun refreshWatchlistCounts() {
+        val counts = mutableMapOf<Long, Int>()
+        _watchlists.value.forEach { watchlist ->
+            counts[watchlist.id] = repository.getWatchlistStockCount(watchlist.id)
+        }
+        _watchlistCounts.value = counts
     }
 
     fun selectWatchlist(watchlistId: Long) {
@@ -70,7 +85,12 @@ class WatchlistViewModel @Inject constructor(
             }
         }
     }
+    private val _createdWatchlistId = MutableStateFlow<Long?>(null)
+    val createdWatchlistId: StateFlow<Long?> = _createdWatchlistId.asStateFlow()
 
+    fun clearCreatedWatchlistId() {
+        _createdWatchlistId.value = null
+    }
     fun createWatchlist(name: String) {
         viewModelScope.launch {
             _isLoading.value = true
@@ -79,6 +99,7 @@ class WatchlistViewModel @Inject constructor(
             try {
                 val result = repository.createWatchlist(name)
                 if (result is Resource.Success) {
+                    _createdWatchlistId.value = result.data
                     loadWatchlists() // Reload the watchlists
                 } else if (result is Resource.Error) {
                     _error.value = result.message
@@ -120,6 +141,9 @@ class WatchlistViewModel @Inject constructor(
                 val result = repository.addToWatchlist(watchlistId, symbol)
                 if (result is Resource.Error) {
                     _error.value = result.message
+                } else {
+                    // Refresh counts after adding
+                    refreshWatchlistCounts()
                 }
             } catch (e: Exception) {
                 _error.value = "Failed to add to watchlist: ${e.message}"

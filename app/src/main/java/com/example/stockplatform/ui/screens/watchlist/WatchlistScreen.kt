@@ -1,11 +1,14 @@
 package com.example.stockplatform.ui.screens.watchlist
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.BookmarkRemove
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.StarOutline
 import androidx.compose.material3.*
@@ -33,6 +36,7 @@ fun WatchlistScreen(navController: NavController) {
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
     val showCreateDialog by viewModel.showCreateDialog.collectAsState()
+    val watchlistCounts by viewModel.watchlistCounts.collectAsState()
 
     // Load watchlists on first launch
     LaunchedEffect(Unit) {
@@ -60,7 +64,7 @@ fun WatchlistScreen(navController: NavController) {
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            Icons.Default.Add,
+                            Icons.Filled.BookmarkAdd,
                             contentDescription = "Create Watchlist",
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -75,7 +79,7 @@ fun WatchlistScreen(navController: NavController) {
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Create Watchlist")
+                    Icon(Icons.Filled.BookmarkAdd, contentDescription = "Create Watchlist")
                 }
             }
         }
@@ -105,8 +109,10 @@ fun WatchlistScreen(navController: NavController) {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(watchlists, key = { it.id }) { watchlist ->
+                        val stockCount = watchlistCounts[watchlist.id] ?: 0
                         WatchlistCard(
                             watchlist = watchlist,
+                            stockCount = stockCount,
                             onWatchlistClick = {
                                 navController.navigate("watchlist/${watchlist.id}")
                             },
@@ -130,6 +136,7 @@ fun WatchlistScreen(navController: NavController) {
 @Composable
 fun WatchlistCard(
     watchlist: Watchlist,
+    stockCount: Int,
     onWatchlistClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -164,7 +171,7 @@ fun WatchlistCard(
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
-                        Icons.Default.Delete,
+                        Icons.Filled.BookmarkRemove,
                         contentDescription = "Delete watchlist",
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -175,7 +182,7 @@ fun WatchlistCard(
 
             // You could add stock count or preview here
             Text(
-                text = "0 stocks", // You would get this from your ViewModel
+                text = "$stockCount ${if (stockCount == 1) "stock" else "stocks"}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -183,13 +190,22 @@ fun WatchlistCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Progress bar or placeholder for when stocks are loading
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                progress = 0f, // You would update this based on actual data
-                color = MaterialTheme.colorScheme.primary
-            )
+            if (stockCount > 0) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp),
+                    progress = 1f, // Full progress since we have stocks
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                // Optional: Show a placeholder or nothing for empty watchlists
+                Text(
+                    text = "Add stocks to this watchlist",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                )
+            }
         }
     }
 }
@@ -246,6 +262,7 @@ fun CreateWatchlistDialog(
 }
 
 
+@SuppressLint("StateFlowValueCalledInComposition")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WatchlistDetailScreen(

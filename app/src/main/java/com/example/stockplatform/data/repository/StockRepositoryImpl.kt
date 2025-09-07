@@ -26,6 +26,7 @@ import com.example.stockplatform.domain.model.Watchlist
 import com.example.stockplatform.ui.screens.product.TimeRange
 import com.example.stockplatform.utils.NetworkException
 import com.example.stockplatform.utils.NoNetworkException
+import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -41,7 +42,7 @@ class StockRepositoryImpl @Inject constructor(
 
 ) : StockRepository {
 
-    private val apiKey = "demo"//temp: "H46FSUYVU2WW3H7A"// 01: "BCSI0CMN46ZR69VS" // orig:"B2DEOYJ68VWNBEK6"
+    private val apiKey = "N7YSAV4N0RNNQ51P" //"H46FSUYVU2WW3H7A" // "demo" //temp: // 01: "BCSI0CMN46ZR69VS" // orig:"B2DEOYJ68VWNBEK6"
     private val cacheDuration = 5 * 60 * 1000
 
     override fun getTopGainers(): Flow<List<Stock>> {
@@ -61,6 +62,7 @@ class StockRepositoryImpl @Inject constructor(
             entities.map { it.toStock() }
         }
     }
+
     @SuppressLint("NewApi")
     override suspend fun refreshTopGainersLosers() {
 
@@ -141,6 +143,7 @@ class StockRepositoryImpl @Inject constructor(
             throw e
         }
     }
+
     @SuppressLint("NewApi", "ObsoleteSdkInt")
     private fun isNetworkAvailable(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -156,6 +159,7 @@ class StockRepositoryImpl @Inject constructor(
             networkInfo != null && networkInfo.isConnected
         }
     }
+
     override suspend fun searchStocks(query: String): Resource<List<Stock>> {
         if (!isNetworkAvailable()) {
             return Resource.Error("No internet connection")
@@ -193,12 +197,13 @@ class StockRepositoryImpl @Inject constructor(
             Resource.Error(e.localizedMessage ?: "Unknown error")
         }
     }
+
     override suspend fun getCompanyOverview(symbol: String): Resource<CompanyOverview> {
         return try {
             val response = apiService.getCompanyOverview(symbol = symbol, apiKey = apiKey)
             val overview = CompanyOverview(
-                symbol = response.symbol,
-                name = response.name,
+                symbol = response.symbol ?: symbol, // Use provided symbol as fallback
+                name = response.name ?: symbol,
                 description = response.description,
                 exchange = response.exchange,
                 sector = response.sector,
@@ -210,7 +215,12 @@ class StockRepositoryImpl @Inject constructor(
             Resource.Success(overview)
         } catch (e: Exception) {
             Timber.tag("StockRepository").e(e, "Error getting company overview")
-            Resource.Error(e.localizedMessage ?: "Unknown error")
+            val fallbackOverview = CompanyOverview(
+                symbol = symbol,
+                name = symbol, // Use symbol as name
+                description = "Company information not available"
+            )
+            Resource.Success(fallbackOverview)
         }
     }
 
@@ -310,25 +320,84 @@ class StockRepositoryImpl @Inject constructor(
             Resource.Error(e.localizedMessage ?: "Unknown error")
         }
     }
+
     override suspend fun addToWatchlist(watchlistId: Long, symbol: String): Resource<Unit> {
         return try {
-            // First check if stock exists in our database
-            val stock = stockDao.getStock(symbol)
-            if (stock == null) {
-                return Resource.Error("Stock not found")
+            // First, check if the watchlist exists
+            val watchlists = watchlistDao.getWatchlists().first()
+            val watchlistExists = watchlists.any { it.id == watchlistId }
+
+            if (!watchlistExists) {
+                Timber.tag("Watchlist").e("Watchlist does not exist")
+                return Resource.Error("Watchlist does not exist")
             }
 
-            watchlistDao.addStockToWatchlist(WatchlistStockCrossRef(watchlistId, symbol))
+            // Ensure the stock exists in our database
+            var stock = stockDao.getStock(symbol)
+            if (stock == null) {
+                // If stock doesn't exist, try to fetch company overview
+                val overviewResult = getCompanyOverview(symbol)
+                if (overviewResult is Resource.Success) {
+                    val overview = overviewResult.data
+                    stock = StockEntity(
+                        symbol = overview.symbol,
+                        name = overview.name ?: symbol,
+                        price = 0.0, // Will be updated later
+                        changeAmount = 0.0,
+                        changePercentage = "",
+                        volume = "",
+                        type = "watchlist"
+                    )
+                    stockDao.insertStock(stock)
+                } else {
+                    // Create a minimal stock entry if API call fails
+                    stock = StockEntity(
+                        symbol = symbol,
+                        name = symbol,
+                        price = 0.0,
+                        changeAmount = 0.0,
+                        changePercentage = "",
+                        volume = "",
+                        type = "watchlist"
+                    )
+                    stockDao.insertStock(stock)
+                }
+            }
+            Timber.tag("watchlist").d("Adding stock to watchlist: $symbol")
+
+            // Use the safe method to avoid duplicates
+            watchlistDao.addStockToWatchlistWithCheck(WatchlistStockCrossRef(watchlistId, symbol))
             Resource.Success(Unit)
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error adding to watchlist")
-            Resource.Error(e.localizedMessage ?: "Unknown error")
+            Timber.tag("StockRepository").e(e, "Error adding to watchlist: ${e.message}")
+            Resource.Error("Failed to add to watchlist: ${e.localizedMessage ?: "Unknown error"}")
         }
     }
+    override suspend fun ensureDefaultWatchlistExists(): Long {
+        return try {
+            val watchlists = watchlistDao.getWatchlists().first()
+            if (watchlists.isEmpty()) {
+                // Create a default watchlist
+                watchlistDao.insertWatchlist(WatchlistEntity(name = "My Watchlist"))
+            } else {
+                watchlists.first().id
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Error ensuring default watchlist exists")
+            // Try to create a watchlist as fallback
+            try {
+                watchlistDao.insertWatchlist(WatchlistEntity(name = "My Watchlist"))
+            } catch (e2: Exception) {
+                Timber.e(e2, "Failed to create fallback watchlist")
+                1L // Return a default ID
+            }
+        }
+    }
+
     override suspend fun removeFromWatchlist(watchlistId: Long, symbol: String): Resource<Unit> {
         return try {
-            watchlistDao.removeStockFromWatchlist(watchlistId, symbol)
-            Resource.Success(Unit)
+            watchlistDao.removeStockFromWatchlistSafe(watchlistId, symbol)
+              Resource.Success(Unit)
         } catch (e: Exception) {
             Timber.tag("StockRepository").e(e, "Error removing from watchlist")
             Resource.Error(e.localizedMessage ?: "Unknown error")
@@ -408,4 +477,12 @@ class StockRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getWatchlistStockCount(watchlistId: Long): Int {
+        return try {
+            watchlistDao.getWatchlistStockCount(watchlistId)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error getting watchlist stock count")
+            0
+        }
+    }
 }

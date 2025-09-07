@@ -37,7 +37,7 @@ object NetworkModule {
             .build()
 
         return Retrofit.Builder()
-            .baseUrl("https://www.alphavantage.co/")
+            .baseUrl("https://b834b0da-8e9e-4d13-989b-ed3475f130fa.mock.pstmn.io")//("https://www.alphavantage.co/")
             .addConverterFactory(GsonConverterFactory.create())
             .client(client)
             .build()
