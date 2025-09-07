@@ -1,0 +1,147 @@
+package com.example.stockplatform.ui.screens.product
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.stockplatform.data.model.ApiStockDto
+import com.example.stockplatform.domain.model.CompanyOverview
+import com.example.stockplatform.domain.model.Resource
+import com.example.stockplatform.domain.model.TimeSeriesDataPoint
+import com.example.stockplatform.domain.repository.StockRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
+
+// presentation/product/ProductViewModel.kt
+@HiltViewModel
+class ProductViewModel @Inject constructor(
+    private val repository: StockRepository
+) : ViewModel() {
+
+    private val _companyOverview = MutableStateFlow<CompanyOverview?>(null)
+    val companyOverview: StateFlow<CompanyOverview?> = _companyOverview.asStateFlow()
+
+    private val _timeSeries = MutableStateFlow<List<TimeSeriesDataPoint>>(emptyList())
+    val timeSeries: StateFlow<List<TimeSeriesDataPoint>> = _timeSeries.asStateFlow()
+
+    private val _isInWatchlist = MutableStateFlow(false)
+    val isInWatchlist: StateFlow<Boolean> = _isInWatchlist.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
+
+    private val _selectedTimeRange = MutableStateFlow(TimeRange.ONE_DAY)
+    val selectedTimeRange: StateFlow<TimeRange> = _selectedTimeRange.asStateFlow()
+
+    private var currentSymbol: String = ""
+    private var currentWatchlistId: Long = 1 // Default watchlist for now
+
+    fun loadProductData(symbol: String) {
+        currentSymbol = symbol
+        loadCompanyOverview()
+        loadTimeSeriesData()
+        checkWatchlistStatus()
+    }
+
+    private fun loadCompanyOverview() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+
+            try {
+                val result = repository.getCompanyOverview(currentSymbol)
+                when (result) {
+                    is Resource.Success -> _companyOverview.value = result.data
+                    is Resource.Error -> _error.value = result.message
+                    else -> {}
+                }
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Failed to load company overview"
+                Timber.e(e, "Error loading company overview")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun loadTimeSeriesData() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+
+            try {
+                val result = repository.getTimeSeries(currentSymbol, _selectedTimeRange.value)
+                when (result) {
+                    is Resource.Success -> _timeSeries.value = result.data!!
+                    is Resource.Error -> _error.value = result.message
+                    else -> {}
+                }
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Failed to load time series data"
+                Timber.e(e, "Error loading time series data")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun setTimeRange(timeRange: TimeRange) {
+        _selectedTimeRange.value = timeRange
+        loadTimeSeriesData()
+    }
+
+    private fun checkWatchlistStatus() {
+        viewModelScope.launch {
+            _isLoading.value = true
+
+            try {
+                _isInWatchlist.value = repository.isStockInWatchlist(currentWatchlistId, currentSymbol)
+            } catch (e: Exception) {
+                Timber.e(e, "Error checking watchlist status")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun toggleWatchlist() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+
+            try {
+                if (_isInWatchlist.value) {
+                    val result = repository.removeFromWatchlist(currentWatchlistId, currentSymbol)
+                    if (result is Resource.Success) {
+                        _isInWatchlist.value = false
+                    } else if (result is Resource.Error) {
+                        _error.value = result.message
+                    }
+                } else {
+                    val result = repository.addToWatchlist(currentWatchlistId, currentSymbol)
+                    if (result is Resource.Success) {
+                        _isInWatchlist.value = true
+                    } else if (result is Resource.Error) {
+                        _error.value = result.message
+                    }
+                }
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Failed to update watchlist"
+                Timber.e(e, "Error updating watchlist")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun clearError() {
+        _error.value = null
+    }
+}

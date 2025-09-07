@@ -1,0 +1,411 @@
+package com.example.stockplatform.data.repository
+
+import android.annotation.SuppressLint
+import android.database.sqlite.SQLiteCantOpenDatabaseException
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import com.example.stockplatform.data.local.dao.StockDao
+import com.example.stockplatform.data.local.entity.StockEntity
+import com.example.stockplatform.data.model.ApiStockDto
+import com.example.stockplatform.data.model.StockSearchResponse
+import com.example.stockplatform.data.remote.ApiService
+import com.example.stockplatform.domain.repository.StockRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import timber.log.Timber
+import android.util.Log
+import com.example.stockplatform.data.local.dao.WatchlistDao
+import com.example.stockplatform.data.local.entity.WatchlistEntity
+import com.example.stockplatform.data.model.WatchlistStockCrossRef
+import com.example.stockplatform.domain.model.CompanyOverview
+import com.example.stockplatform.domain.model.Resource
+import com.example.stockplatform.domain.model.Stock
+import com.example.stockplatform.domain.model.TimeSeriesDataPoint
+import com.example.stockplatform.domain.model.Watchlist
+import com.example.stockplatform.ui.screens.product.TimeRange
+import com.example.stockplatform.utils.NetworkException
+import com.example.stockplatform.utils.NoNetworkException
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.text.SimpleDateFormat
+import java.util.Locale
+import javax.inject.Inject
+
+class StockRepositoryImpl @Inject constructor(
+    private val apiService: ApiService,
+    private val stockDao: StockDao,
+    private val watchlistDao: WatchlistDao,
+    private val connectivityManager: ConnectivityManager
+
+) : StockRepository {
+
+    private val apiKey = "demo"//temp: "H46FSUYVU2WW3H7A"// 01: "BCSI0CMN46ZR69VS" // orig:"B2DEOYJ68VWNBEK6"
+    private val cacheDuration = 5 * 60 * 1000
+
+    override fun getTopGainers(): Flow<List<Stock>> {
+        return stockDao.getStocksByType("gainer").map { entities ->
+            entities.map { it.toStock() }
+        }
+    }
+
+    override fun getTopLosers(): Flow<List<Stock>> {
+        return stockDao.getStocksByType("loser").map { entities ->
+            entities.map { it.toStock() }
+        }
+    }
+
+    override fun getMostActive(): Flow<List<Stock>> {
+        return stockDao.getStocksByType("active").map { entities ->
+            entities.map { it.toStock() }
+        }
+    }
+    @SuppressLint("NewApi")
+    override suspend fun refreshTopGainersLosers() {
+
+        if (!isNetworkAvailable()) {
+            Timber.e("No network connection available")
+            throw NoNetworkException("No internet connection")
+        }
+        try {
+            val response = apiService.getTopGainersLosers(apiKey = apiKey)
+
+            val gainersList = response.topGainers ?: emptyList()
+            val losersList = response.topLosers ?: emptyList()
+            val activeList = response.mostActive ?: emptyList()
+
+            // Process gainers
+            val gainerEntities = gainersList.map { dto ->
+                StockEntity(
+                    symbol = dto.symbol,
+                    name = dto.symbol, // Using symbol as name since API doesn't provide name
+                    price = dto.price.toDoubleOrNull() ?: 0.0,
+                    changeAmount = dto.changeAmount.toDoubleOrNull() ?: 0.0,
+                    changePercentage = dto.changePercentage,
+                    volume = dto.volume,
+                    type = "gainer"
+                )
+            }
+
+            // Process losers
+            val loserEntities = losersList.map { dto ->
+                StockEntity(
+                    symbol = dto.symbol,
+                    name = dto.symbol,
+                    price = dto.price.toDoubleOrNull() ?: 0.0,
+                    changeAmount = dto.changeAmount.toDoubleOrNull() ?: 0.0,
+                    changePercentage = dto.changePercentage,
+                    volume = dto.volume,
+                    type = "loser"
+                )
+            }
+
+            // Process most active
+            val activeEntities = activeList.map { dto ->
+                StockEntity(
+                    symbol = dto.symbol,
+                    name = dto.symbol,
+                    price = dto.price.toDoubleOrNull() ?: 0.0,
+                    changeAmount = dto.changeAmount.toDoubleOrNull() ?: 0.0,
+                    changePercentage = dto.changePercentage,
+                    volume = dto.volume,
+                    type = "active"
+                )
+            }
+
+            // Update database
+            stockDao.clearStocksByType("gainer")
+            stockDao.insertStocks(gainerEntities)
+
+            stockDao.clearStocksByType("loser")
+            stockDao.insertStocks(loserEntities)
+
+            stockDao.clearStocksByType("active")
+            stockDao.insertStocks(activeEntities)
+
+        }catch (e: UnknownHostException) {
+            Timber.e(e, "Network error: Cannot resolve host")
+            throw NetworkException("Cannot connect to server. Please check your internet connection.")
+        } catch (e: SocketTimeoutException) {
+            Timber.e(e, "Network error: Request timeout")
+            throw NetworkException("Request timed out. Please try again.")
+        } catch (e: IOException) {
+            Timber.e(e, "Network error: ${e.message}")
+            throw NetworkException("Network error: ${e.message}")
+        }catch (e: SQLiteCantOpenDatabaseException) {
+            Timber.tag("StockRepositoryDB").e("Database unavailable: ${e.message}")
+            throw e
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error refreshing top gainers/losers")
+            throw e
+        }
+    }
+    @SuppressLint("NewApi", "ObsoleteSdkInt")
+    private fun isNetworkAvailable(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = connectivityManager.activeNetwork
+            val capabilities = connectivityManager.getNetworkCapabilities(network)
+            capabilities != null && (
+                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                    )
+        } else {
+            val networkInfo = connectivityManager.activeNetworkInfo
+            networkInfo != null && networkInfo.isConnected
+        }
+    }
+    override suspend fun searchStocks(query: String): Resource<List<Stock>> {
+        if (!isNetworkAvailable()) {
+            return Resource.Error("No internet connection")
+        }
+        return try {
+            val response = apiService.searchStocks(keywords = query, apiKey = apiKey)
+
+            // Handle nullable bestMatches
+            val stocks = response.bestMatches?.map { match ->
+                Stock(
+                    symbol = match.symbol,
+                    name = match.name,
+                    price = 0.0,
+                    changeAmount = 0.0,
+                    changePercentage = "",
+                    volume = "",
+                    region = match.region,
+                    currency = match.currency,
+                    type = match.type
+                )
+            } ?: emptyList()
+
+            Resource.Success(stocks)
+        } catch (e: UnknownHostException) {
+            Timber.e(e, "Network error in searchStocks")
+            Resource.Error("Cannot connect to server. Please check your internet connection.")
+        } catch (e: SocketTimeoutException) {
+            Timber.e(e, "Timeout error in searchStocks")
+            Resource.Error("Request timed out. Please try again.")
+        } catch (e: IOException) {
+            Timber.e(e, "IO error in searchStocks")
+            Resource.Error("Network error: ${e.message}")
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error searching stocks")
+            Resource.Error(e.localizedMessage ?: "Unknown error")
+        }
+    }
+    override suspend fun getCompanyOverview(symbol: String): Resource<CompanyOverview> {
+        return try {
+            val response = apiService.getCompanyOverview(symbol = symbol, apiKey = apiKey)
+            val overview = CompanyOverview(
+                symbol = response.symbol,
+                name = response.name,
+                description = response.description,
+                exchange = response.exchange,
+                sector = response.sector,
+                industry = response.industry,
+                marketCap = response.marketCapitalization,
+                peRatio = response.peRatio,
+                dividendYield = response.dividendYield
+            )
+            Resource.Success(overview)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error getting company overview")
+            Resource.Error(e.localizedMessage ?: "Unknown error")
+        }
+    }
+
+    override suspend fun getTimeSeries(symbol: String, timeRange: TimeRange): Resource<List<TimeSeriesDataPoint>> {
+        if (!isNetworkAvailable()) {
+            return Resource.Error("No internet connection")
+        }
+
+        return try {
+            // Map TimeRange to API function and interval
+            val (function, interval) = when (timeRange) {
+                TimeRange.ONE_DAY -> Pair("TIME_SERIES_INTRADAY", "60min")
+                TimeRange.ONE_WEEK, TimeRange.ONE_MONTH, TimeRange.THREE_MONTHS -> Pair("TIME_SERIES_DAILY", null)
+                TimeRange.SIX_MONTHS, TimeRange.ONE_YEAR -> Pair("TIME_SERIES_WEEKLY", null)
+            }
+            val response = if (interval != null) {
+                apiService.getTimeSeries(function = function, symbol = symbol, apiKey = apiKey, interval = interval)
+            } else {
+                apiService.getTimeSeries(function = function, symbol = symbol, apiKey = apiKey)
+            }
+
+            val timeSeries = when (timeRange) {
+                TimeRange.ONE_DAY -> {
+                    response.timeSeriesIntraday?.map { (dateTime, data) ->
+                        TimeSeriesDataPoint(
+                            timestamp = parseDateTimeToTimestamp(dateTime),
+                            open = data.open.toDoubleOrNull() ?: 0.0,
+                            high = data.high.toDoubleOrNull() ?: 0.0,
+                            low = data.low.toDoubleOrNull() ?: 0.0,
+                            close = data.close.toDoubleOrNull() ?: 0.0,
+                            volume = data.volume.toLongOrNull() ?: 0
+                        )
+                    }?.sortedBy { it.timestamp } ?: emptyList()
+                }
+                TimeRange.ONE_WEEK, TimeRange.ONE_MONTH, TimeRange.THREE_MONTHS -> {
+                    response.timeSeriesDaily?.map { (date, data) ->
+                        TimeSeriesDataPoint(
+                            timestamp = parseDateToTimestamp(date),
+                            open = data.open.toDoubleOrNull() ?: 0.0,
+                            high = data.high.toDoubleOrNull() ?: 0.0,
+                            low = data.low.toDoubleOrNull() ?: 0.0,
+                            close = data.close.toDoubleOrNull() ?: 0.0,
+                            volume = data.volume.toLongOrNull() ?: 0
+                        )
+                    }?.sortedBy { it.timestamp } ?: emptyList()
+                }
+                TimeRange.SIX_MONTHS, TimeRange.ONE_YEAR -> {
+                    response.timeSeriesWeekly?.map { (date, data) ->
+                        TimeSeriesDataPoint(
+                            timestamp = parseDateToTimestamp(date),
+                            open = data.open.toDoubleOrNull() ?: 0.0,
+                            high = data.high.toDoubleOrNull() ?: 0.0,
+                            low = data.low.toDoubleOrNull() ?: 0.0,
+                            close = data.close.toDoubleOrNull() ?: 0.0,
+                            volume = data.volume.toLongOrNull() ?: 0
+                        )
+                    }?.sortedBy { it.timestamp } ?: emptyList()
+                }
+            }
+
+            Resource.Success(timeSeries)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error getting time series")
+            Resource.Error(e.localizedMessage ?: "Unknown error")
+        }
+    }
+
+    private fun parseDateTimeToTimestamp(dateTime: String): Long {
+        val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        return try {
+            format.parse(dateTime)?.time ?: 0L
+        } catch (e: Exception) {
+            0L
+        }
+    }
+
+    private fun parseDateToTimestamp(date: String): Long {
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        return try {
+            format.parse(date)?.time ?: 0L
+        } catch (e: Exception) {
+            0L
+        }
+    }
+    override fun getWatchlists(): Flow<List<Watchlist>> {
+        return watchlistDao.getWatchlists().map { entities ->
+            entities.map { it.toWatchlist() }
+        }
+    }
+
+    override suspend fun createWatchlist(name: String): Resource<Long> {
+        return try {
+            val id = watchlistDao.insertWatchlist(WatchlistEntity(name = name))
+            Resource.Success(id)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error creating watchlist")
+            Resource.Error(e.localizedMessage ?: "Unknown error")
+        }
+    }
+    override suspend fun addToWatchlist(watchlistId: Long, symbol: String): Resource<Unit> {
+        return try {
+            // First check if stock exists in our database
+            val stock = stockDao.getStock(symbol)
+            if (stock == null) {
+                return Resource.Error("Stock not found")
+            }
+
+            watchlistDao.addStockToWatchlist(WatchlistStockCrossRef(watchlistId, symbol))
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error adding to watchlist")
+            Resource.Error(e.localizedMessage ?: "Unknown error")
+        }
+    }
+    override suspend fun removeFromWatchlist(watchlistId: Long, symbol: String): Resource<Unit> {
+        return try {
+            watchlistDao.removeStockFromWatchlist(watchlistId, symbol)
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error removing from watchlist")
+            Resource.Error(e.localizedMessage ?: "Unknown error")
+        }
+    }
+
+    override fun getWatchlistStocks(watchlistId: Long): Flow<List<Stock>> {
+        return watchlistDao.getStocksForWatchlist(watchlistId).map { entities ->
+            entities.map { it.toStock() }
+        }
+    }
+
+    override suspend fun isStockInWatchlist(watchlistId: Long, symbol: String): Boolean {
+        return try {
+            watchlistDao.isStockInWatchlist(watchlistId, symbol)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error checking if stock is in watchlist")
+            false
+        }
+    }
+
+
+    // Extension functions to convert entities to domain models
+    private fun StockEntity.toStock(): Stock {
+        return Stock(
+            symbol = symbol,
+            name = name,
+            price = price,
+            changeAmount = changeAmount,
+            changePercentage = changePercentage,
+            volume = volume
+        )
+    }
+    private fun WatchlistEntity.toWatchlist(): Watchlist {
+        return Watchlist(
+            id = id,
+            name = name,
+            createdAt = createdAt
+        )
+    }
+    override suspend fun getStocksByType(type: String, page: Int): Resource<List<Stock>> {
+        return try {
+            // Get the entities directly (not as Flow)
+            val entities = when (type) {
+                "gainer" -> stockDao.getStocksByTypeOnce("gainer")
+                "loser" -> stockDao.getStocksByTypeOnce("loser")
+                "active" -> stockDao.getStocksByTypeOnce("active")
+                else -> emptyList()
+            }
+
+            Resource.Success(entities.map { it.toStock() })
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error getting stocks by type: $type")
+            Resource.Error(e.localizedMessage ?: "Unknown error")
+        }
+    }
+
+    fun getStocksByTypeFlow(type: String): Flow<List<Stock>> {
+        return stockDao.getStocksByType(type).map { entities ->
+            entities.map { it.toStock() }
+        }
+    }
+
+    override suspend fun deleteWatchlist(watchlistId: Long): Resource<Unit> {
+        return try {
+            // First, remove all stock associations from this watchlist
+            // (This is important to maintain database integrity)
+            watchlistDao.removeAllStocksFromWatchlist(watchlistId)
+
+            // Then delete the watchlist itself
+            watchlistDao.deleteWatchlist(watchlistId)
+
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Timber.tag("StockRepository").e(e, "Error deleting watchlist")
+            Resource.Error(e.localizedMessage ?: "Failed to delete watchlist")
+        }
+    }
+
+}
