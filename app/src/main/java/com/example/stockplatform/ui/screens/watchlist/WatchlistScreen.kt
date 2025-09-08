@@ -28,6 +28,7 @@ import com.example.stockplatform.ui.screens.components.ErrorMessage
 import com.example.stockplatform.ui.screens.components.LoadingIndicator
 import com.example.stockplatform.ui.screens.components.StockCard
 import com.example.stockplatform.ui.screens.components.WatchlistItem
+import timber.log.Timber
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -293,14 +294,18 @@ fun WatchlistDetailScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
+    val watchlists by viewModel.watchlists.collectAsState()
     LaunchedEffect(watchlistId) {
         viewModel.selectWatchlist(watchlistId)
+
     }
     BackHandler {
         navController.popBackStack()
     }
 
-    val watchlist = viewModel.watchlists.value.find { it.id == watchlistId }
+    val watchlist = watchlists.find { it.id == watchlistId }
+
+    Timber.tag("WatchlistDetailScreen").d("Watchlist: $watchlist, $watchlistId, ${watchlists}")
 
     Scaffold(
         topBar = {

@@ -40,6 +40,9 @@ class WatchlistViewModel @Inject constructor(
     private val _watchlistCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val watchlistCounts: StateFlow<Map<Long, Int>> = _watchlistCounts.asStateFlow()
 
+    init {
+        loadWatchlists()
+    }
     fun loadWatchlists() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -47,7 +50,9 @@ class WatchlistViewModel @Inject constructor(
 
             try {
                 repository.getWatchlists().collect { watchlists ->
+                    //Log.d("WatchlistDetailScreen", "Loaded watchlists: $watchlists")
                     _watchlists.value = watchlists
+                    //Log.d("WatchlistDetailScreen", "Watchlists loaded successfully: ${_watchlists.value}")
                     val counts = mutableMapOf<Long, Int>()
                     watchlists.forEach { watchlist ->
                         repository.getWatchlistStockCount(watchlist.id).collect { count ->
@@ -57,7 +62,9 @@ class WatchlistViewModel @Inject constructor(
                     _watchlistCounts.value = counts
                     _isLoading.value = false
                 }
+                //Log.d("WatchlistDetailScreen", "Watchlists loaded successfully --- : ${_watchlists.value}")
             } catch (e: Exception) {
+                //Log.e("WatchlistDetailScreen", "Failed to load watchlists: ${e.message}")
                 _error.value = "Failed to load watchlists: ${e.message}"
                 _isLoading.value = false
             }
