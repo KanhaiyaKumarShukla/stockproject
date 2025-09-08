@@ -182,7 +182,7 @@ fun WatchlistCard(
 
             // You could add stock count or preview here
             Text(
-                text = " ${if (stockCount == 1) "stock" else "stocks"}",
+                text = "${if (stockCount == 1) "stock" else "stocks"}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
