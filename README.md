@@ -185,11 +185,11 @@ Grid view of best performing stocks with percentage changes and interactive navi
 <table align="center">
   <tr>
     <td align="center" style="padding:5px;">
-      <img src="images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/><br/>
+      <img src="images/gaineres_light_1.jpg" width="300" alt="Explore Screen Light Theme"/><br/>
       <div style="font-size:14px; font-weight:500;">Explore Screen (Light Theme)</div>
     </td>
     <td align="center" style="padding:5px;">
-      <img src="images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/><br/>
+      <img src="images/gainers_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/><br/>
       <div style="font-size:14px; font-weight:500;">Explore Screen (Dark Theme)</div>
     </td>
   </tr>
