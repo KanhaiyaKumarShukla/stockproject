@@ -87,6 +87,11 @@ The application follows **Clean Architecture** principles with MVVM pattern:
 - [x] **Network Optimization**: Intelligent caching and lazy loading
 - [x] **Additional Features**: Stock search, multiple time ranges for charts
 
+### API Key Management
+The API key is securely stored in local.properties and accessed through BuildConfig:
+   ```bash
+   ALPHA_VANTAGE_API_KEY=your_api_key_here
+   ```
 ## 🚀 Getting Started
 
 ### Prerequisites
@@ -109,9 +114,10 @@ The application follows **Clean Architecture** principles with MVVM pattern:
 
 3. **API Key Setup**
    - Get your free API key from [Alpha Vantage](https://www.alphavantage.co/support/#api-key)
-   - Replace the API key in `StockRepositoryImpl.kt`:
+   - Open the project in Android Studio
+   - Replace the API key in `local.properties`:
    ```kotlin
-   private val apiKey = "YOUR_API_KEY_HERE"
+   ALPHA_VANTAGE_API_KEY=your_api_key_here
    ```
 
 4. **Build and Run**
