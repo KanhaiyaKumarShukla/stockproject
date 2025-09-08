@@ -157,71 +157,76 @@ The application follows **Clean Architecture** principles with MVVM pattern:
 The main dashboard displaying top gainers, losers, and most active stocks with beautiful card layouts.
 
 <div align="center">
-  <img src="app/images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/>
-  <img src="app/images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/>
+  <img src="images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/>
+  <img src="images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/>
 </div>
+
 
 ### 📈 Top Gainers
 Grid view of best performing stocks with percentage changes and interactive navigation.
 
 <div align="center">
-  <img src="app/images/gaineres_light_1.jpg" width="300" alt="Top Gainers Light Theme"/>
-  <img src="app/images/gainers_dark_1.jpg" width="300" alt="Top Gainers Dark Theme"/>
+  <img src="images/gaineres_light_1.jpg" width="300" alt="Top Gainers Light Theme"/>
+  <img src="images/gainers_dark_1.jpg" width="300" alt="Top Gainers Dark Theme"/>
 </div>
+
 
 ### 📉 Top Losers
 Clean display of worst performing stocks with clear visual indicators.
 
 <div align="center">
-  <img src="app/images/losers_light_1.jpg" width="300" alt="Top Losers Light Theme"/>
-  <img src="app/images/losers_dark_1.jpg" width="300" alt="Top Losers Dark Theme"/>
+  <img src="images/losers_light_1.jpg" width="300" alt="Top Losers Light Theme"/>
+  <img src="images/losers_dark_1.jpg" width="300" alt="Top Losers Dark Theme"/>
 </div>
 
 ### 🔥 Most Active Stocks
 Showcase of most traded stocks with volume information and modern UI design.
 
 <div align="center">
-  <img src="app/images/active_light_1.jpg" width="300" alt="Most Active Light Theme"/>
-  <img src="app/images/active_stock_1.jpg" width="300" alt="Most Active Stocks"/>
+  <img src="images/active_light_1.jpg" width="300" alt="Most Active Light Theme"/>
+  <img src="images/active_stock_1.jpg" width="300" alt="Most Active Stocks"/>
 </div>
 
 ### 📊 Stock Details & Charts
 Comprehensive stock information with interactive charts and watchlist management.
 
 <div align="center">
-  <img src="app/images/stock_light_1.jpg" width="300" alt="Stock Details Light Theme"/>
-  <img src="app/images/stock_dark_1.jpg" width="300" alt="Stock Details Dark Theme"/>
+  <img src="images/stock_light_1.jpg" width="300" alt="Stock Details Light Theme"/>
+  <img src="images/stock_dark_1.jpg" width="300" alt="Stock Details Dark Theme"/>
 </div>
 
 <div align="center">
-  <img src="app/images/stock_light_2.jpg" width="300" alt="Stock Charts Light Theme"/>
-  <img src="app/images/stock_dark_2.jpg" width="300" alt="Stock Charts Dark Theme"/>
+  <img src="images/stock_light_2.jpg" width="300" alt="Stock Charts Light Theme"/>
+  <img src="images/stock_dark_2.jpg" width="300" alt="Stock Charts Dark Theme"/>
 </div>
+
 
 ### 📋 Watchlist Management
 Create and manage multiple watchlists with intuitive UI and seamless stock addition.
 
 <div align="center">
-  <img src="app/images/watchlists_light.jpg" width="300" alt="Watchlists Light Theme"/>
-  <img src="app/images/watchlists_dark.jpg" width="300" alt="Watchlists Dark Theme"/>
+  <img src="images/watchlists_light.jpg" width="300" alt="Watchlists Light Theme"/>
+  <img src="images/watchlists_dark.jpg" width="300" alt="Watchlists Dark Theme"/>
 </div>
 
 <div align="center">
-  <img src="app/images/watchlist_light.jpg" width="300" alt="Watchlist Detail Light Theme"/>
-  <img src="app/images/watchlist_dark.jpg" width="300" alt="Watchlist Detail Dark Theme"/>
+  <img src="images/watchlist_light.jpg" width="300" alt="Watchlist Detail Light Theme"/>
+  <img src="images/watchlist_dark.jpg" width="300" alt="Watchlist Detail Dark Theme"/>
 </div>
+
 
 ### ➕ Add to Watchlist Dialog
 Smart dialog for adding stocks to existing watchlists or creating new ones.
 
 <div align="center">
-  <img src="app/images/watchlist_dialog_light_1.jpg" width="300" alt="Add to Watchlist Light Theme"/>
-  <img src="app/images/watchlist_dialog_dark.jpg" width="300" alt="Add to Watchlist Dark Theme"/>
+  <img src="images/watchlist_dialog_light_1.jpg" width="300" alt="Add to Watchlist Light Theme"/>
+  <img src="images/watchlist_dialog_dark.jpg" width="300" alt="Add to Watchlist Dark Theme"/>
 </div>
 
 <div align="center">
-  <img src="app/images/watchlist_dialog_light_2.jpg" width="300" alt="Watchlist Dialog Options"/>
+  <img src="images/watchlist_dialog_light_2.jpg" width="300" alt="Watchlist Dialog Options"/>
 </div>
+
 
 ## 🗄️ Database Schema
 
