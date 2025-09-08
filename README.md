@@ -116,6 +116,7 @@ The API key is securely stored in local.properties and accessed through BuildCon
    - Get your free API key from [Alpha Vantage](https://www.alphavantage.co/support/#api-key)
    - Open the project in Android Studio
    - Replace the API key in `local.properties`:
+     
    ```kotlin
    ALPHA_VANTAGE_API_KEY=your_api_key_here
    ```
