@@ -123,20 +123,6 @@ fun ViewAllScreen(section: String, navController: NavController) {
                     }
                 }
             }
-
-            if (showErrorSnackbar && error != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp)
-                ) {
-                    ErrorSnackbar(
-                        errorMessage = error!!,
-                        onRetry = { viewModel.loadStocks() },
-                        onDismiss = { viewModel.dismissErrorSnackbar() }
-                    )
-                }
-            }
         }
     }
 }

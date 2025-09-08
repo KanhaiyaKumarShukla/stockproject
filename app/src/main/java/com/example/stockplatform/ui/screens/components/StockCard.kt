@@ -85,7 +85,7 @@ fun StockCard(stock: Stock, onClick: () -> Unit) {
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = Color.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -95,7 +95,7 @@ fun StockCard(stock: Stock, onClick: () -> Unit) {
                     Text(
                         text = stock.name,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        color = Color.Black.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -113,7 +113,7 @@ fun StockCard(stock: Stock, onClick: () -> Unit) {
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = Color.Black
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -142,7 +142,7 @@ fun StockCard(stock: Stock, onClick: () -> Unit) {
                     Text(
                         text = "Vol: ${stock.volume}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = Color.Black.copy(alpha = 0.7f)
                     )
                 }
             }

@@ -25,7 +25,9 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = Black,
     secondary = Blue500,
     background = Black,
-    onBackground = White
+    onBackground = White,
+    surface = Black,
+    onSurface = White
 )
 
 private val LightColorScheme = lightColorScheme(

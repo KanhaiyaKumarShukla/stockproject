@@ -2,12 +2,15 @@ package com.example.stockplatform.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.stockplatform.data.local.dao.CompanyOverviewDao
 import com.example.stockplatform.data.local.database.StockDatabase
 import com.example.stockplatform.data.local.dao.StockDao
+import com.example.stockplatform.data.local.dao.TimeSeriesDao
 import com.example.stockplatform.data.local.dao.WatchlistDao
 import com.example.stockplatform.data.remote.ApiService
 import com.example.stockplatform.data.repository.StockRepositoryImpl
 import com.example.stockplatform.domain.repository.StockRepository
+import com.google.gson.Gson
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -24,11 +27,26 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-    @Provides @Singleton
+    @Provides
+    @Singleton
     fun provideStockDatabase(@ApplicationContext context: Context): StockDatabase =
         StockDatabase.getDatabase(context)
 
-    @Provides fun provideStockDao(db: StockDatabase): StockDao = db.stockDao()
+    @Provides
+    fun provideStockDao(db: StockDatabase): StockDao = db.stockDao()
 
-    @Provides fun provideWatchlistDao(db: StockDatabase): WatchlistDao = db.watchlistDao()
+    @Provides
+    fun provideWatchlistDao(db: StockDatabase): WatchlistDao = db.watchlistDao()
+
+    // Add these new providers
+    @Provides
+    fun provideCompanyOverviewDao(db: StockDatabase): CompanyOverviewDao = db.companyOverviewDao()
+
+    @Provides
+    fun provideTimeSeriesDao(db: StockDatabase): TimeSeriesDao = db.timeSeriesDao()
+
+    // Add Gson provider
+    @Provides
+    @Singleton
+    fun provideGson(): Gson = Gson()
 }

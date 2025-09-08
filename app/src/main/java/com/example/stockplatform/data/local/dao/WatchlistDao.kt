@@ -59,5 +59,5 @@ interface WatchlistDao {
     }
 
     @Query("SELECT COUNT(*) FROM watchlist_stock_cross_ref WHERE watchlistId = :watchlistId")
-    suspend fun getWatchlistStockCount(watchlistId: Long): Int
+    fun getWatchlistStockCount(watchlistId: Long): Flow<Int>
 }

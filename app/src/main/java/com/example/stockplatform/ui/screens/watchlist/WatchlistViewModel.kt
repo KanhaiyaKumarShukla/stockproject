@@ -50,7 +50,9 @@ class WatchlistViewModel @Inject constructor(
                     _watchlists.value = watchlists
                     val counts = mutableMapOf<Long, Int>()
                     watchlists.forEach { watchlist ->
-                        counts[watchlist.id] = repository.getWatchlistStockCount(watchlist.id)
+                        repository.getWatchlistStockCount(watchlist.id).collect { count ->
+                            counts[watchlist.id] = count
+                        }
                     }
                     _watchlistCounts.value = counts
                     _isLoading.value = false
@@ -64,7 +66,9 @@ class WatchlistViewModel @Inject constructor(
     private suspend fun refreshWatchlistCounts() {
         val counts = mutableMapOf<Long, Int>()
         _watchlists.value.forEach { watchlist ->
-            counts[watchlist.id] = repository.getWatchlistStockCount(watchlist.id)
+            repository.getWatchlistStockCount(watchlist.id).collect { count ->
+                counts[watchlist.id] = count
+            }
         }
         _watchlistCounts.value = counts
     }

@@ -73,6 +73,7 @@ class ProductViewModel @Inject constructor(
                 _error.value = e.message ?: "Failed to load company overview"
                 Timber.e(e, "Error loading company overview")
             } finally {
+                Timber.tag("product").d("Company overview loaded: ${_companyOverview.value}")
                 _isLoading.value = false
             }
         }
@@ -94,6 +95,7 @@ class ProductViewModel @Inject constructor(
                 _error.value = e.message ?: "Failed to load time series data"
                 Timber.e(e, "Error loading time series data")
             } finally {
+                Timber.tag("product").d("Time series data loaded: ${_timeSeries.value}")
                 _isLoading.value = false
             }
         }
@@ -121,6 +123,7 @@ class ProductViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Error checking watchlist status")
             } finally {
+                Timber.tag("product").d("Watchlist status checked: ${_isInWatchlist.value}")
                 _isLoading.value = false
             }
         }
@@ -134,13 +137,16 @@ class ProductViewModel @Inject constructor(
             try {
                 val watchlistId = getDefaultWatchlistId()
                 if (_isInWatchlist.value) {
+                    Timber.tag("remove").d("yes")
                     val result = repository.removeFromWatchlist(watchlistId, currentSymbol)
                     if (result is Resource.Success) {
                         _isInWatchlist.value = false
                     } else if (result is Resource.Error) {
                         _error.value = result.message
                     }
+                    Timber.tag("watchlist").d("Stock removed from watchlist: ${result.toString()}")
                 } else {
+                    Timber.tag("remove").d("no")
                     val result = repository.addToWatchlist(watchlistId, currentSymbol)
                     if (result is Resource.Success) {
                         _isInWatchlist.value = true
@@ -166,7 +172,7 @@ class ProductViewModel @Inject constructor(
                 val result = repository.addToWatchlist(watchlistId, currentSymbol)
                 if (result is Resource.Success) {
                     _isInWatchlist.value = true
-                    Timber.tag("watchlist").d("Stock added to specific watchlist: ${result.data}")
+                    Timber.tag("watchlist").d("Stock added to specific watchlist dsfjksdf: ${result.data}")
                 } else if (result is Resource.Error) {
                     _error.value = result.message
                     Timber.tag("watchlist").e("Error adding to specific watchlist: ${result.message}")

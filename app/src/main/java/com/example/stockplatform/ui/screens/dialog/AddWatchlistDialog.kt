@@ -117,8 +117,6 @@ fun WatchlistItem(
     watchlist: Watchlist,
     onWatchlistSelected: (Long) -> Unit
 ) {
-    val viewModel: WatchlistViewModel = hiltViewModel()
-    val stockCount by viewModel.watchlistCounts.collectAsState()
 
     Card(
         modifier = Modifier
@@ -141,7 +139,7 @@ fun WatchlistItem(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "${stockCount[watchlist.id] ?: 0} stocks",
+                    text = "stocks",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

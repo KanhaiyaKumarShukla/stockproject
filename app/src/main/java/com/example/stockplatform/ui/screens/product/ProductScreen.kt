@@ -31,6 +31,7 @@ import com.example.stockplatform.ui.screens.components.LoadingIndicator
 import com.example.stockplatform.ui.screens.components.StockChart
 import com.example.stockplatform.ui.screens.dialog.AddToWatchlistDialog
 import com.example.stockplatform.ui.screens.watchlist.WatchlistViewModel
+import timber.log.Timber
 import kotlin.io.path.Path
 import kotlin.io.path.moveTo
 
@@ -103,6 +104,7 @@ fun ProductScreen(symbol: String, navController: NavController) {
                             } else {
                                 showWatchlistDialog = true
                             }
+                            Timber.tag("remove").d("watchlist button clicked: {$isInWatchlist}")
                         },
                         modifier = Modifier.size(48.dp)
                     ) {

@@ -29,7 +29,7 @@ interface StockRepository {
 
     suspend fun getStocksByType(type: String, page: Int): Resource<List<Stock>>
 
-    suspend fun getWatchlistStockCount(watchlistId: Long): Int
+    fun getWatchlistStockCount(watchlistId: Long):  Flow<Int>
 
     suspend fun deleteWatchlist(watchlistId: Long): Resource<Unit>
     suspend fun ensureDefaultWatchlistExists(): Long

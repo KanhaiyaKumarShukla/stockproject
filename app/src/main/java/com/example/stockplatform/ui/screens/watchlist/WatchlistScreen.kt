@@ -143,9 +143,9 @@ fun WatchlistCard(
     Card(
         onClick = onWatchlistClick,
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(4.dp),
+        //elevation = CardDefaults.cardElevation(2.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.secondary.copy(alpha=0.2f)
         ),
         shape = MaterialTheme.shapes.medium
     ) {
@@ -182,7 +182,7 @@ fun WatchlistCard(
 
             // You could add stock count or preview here
             Text(
-                text = "$stockCount ${if (stockCount == 1) "stock" else "stocks"}",
+                text = " ${if (stockCount == 1) "stock" else "stocks"}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -15,7 +15,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import android.util.Log
+import com.example.stockplatform.data.local.dao.CompanyOverviewDao
+import com.example.stockplatform.data.local.dao.TimeSeriesDao
 import com.example.stockplatform.data.local.dao.WatchlistDao
+import com.example.stockplatform.data.local.entity.CompanyOverviewEntity
+import com.example.stockplatform.data.local.entity.TimeSeriesEntity
 import com.example.stockplatform.data.local.entity.WatchlistEntity
 import com.example.stockplatform.data.model.WatchlistStockCrossRef
 import com.example.stockplatform.domain.model.CompanyOverview
@@ -26,6 +30,8 @@ import com.example.stockplatform.domain.model.Watchlist
 import com.example.stockplatform.ui.screens.product.TimeRange
 import com.example.stockplatform.utils.NetworkException
 import com.example.stockplatform.utils.NoNetworkException
+import com.google.gson.Gson
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -38,11 +44,14 @@ class StockRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
     private val stockDao: StockDao,
     private val watchlistDao: WatchlistDao,
-    private val connectivityManager: ConnectivityManager
+    private val companyOverviewDao: CompanyOverviewDao,
+    private val timeSeriesDao: TimeSeriesDao,
+    private val connectivityManager: ConnectivityManager,
+    private val gson: Gson
 
 ) : StockRepository {
 
-    private val apiKey = "N7YSAV4N0RNNQ51P" //"H46FSUYVU2WW3H7A" // "demo" //temp: // 01: "BCSI0CMN46ZR69VS" // orig:"B2DEOYJ68VWNBEK6"
+    private val apiKey = "BCSI0CMN46ZR69VS" // "N7YSAV4N0RNNQ51P" //"H46FSUYVU2WW3H7A" // "demo" //temp: // 01: "BCSI0CMN46ZR69VS" // orig:"B2DEOYJ68VWNBEK6"
     private val cacheDuration = 5 * 60 * 1000
 
     override fun getTopGainers(): Flow<List<Stock>> {
@@ -198,93 +207,191 @@ class StockRepositoryImpl @Inject constructor(
         }
     }
 
+
     override suspend fun getCompanyOverview(symbol: String): Resource<CompanyOverview> {
         return try {
-            val response = apiService.getCompanyOverview(symbol = symbol, apiKey = apiKey)
-            val overview = CompanyOverview(
-                symbol = response.symbol ?: symbol, // Use provided symbol as fallback
-                name = response.name ?: symbol,
-                description = response.description,
-                exchange = response.exchange,
-                sector = response.sector,
-                industry = response.industry,
-                marketCap = response.marketCapitalization,
-                peRatio = response.peRatio,
-                dividendYield = response.dividendYield
-            )
-            Resource.Success(overview)
+            // Try to fetch from network first
+            if (isNetworkAvailable()) {
+                val response = apiService.getCompanyOverview(symbol = symbol, apiKey = apiKey)
+                val overview = CompanyOverview(
+                    symbol = response.symbol ?: symbol,
+                    name = response.name ?: symbol,
+                    description = response.description,
+                    exchange = response.exchange,
+                    sector = response.sector,
+                    industry = response.industry,
+                    marketCap = response.marketCapitalization,
+                    peRatio = response.peRatio,
+                    dividendYield = response.dividendYield
+                )
+
+                // Save to database for caching
+                companyOverviewDao.insertCompanyOverview(
+                    CompanyOverviewEntity(
+                        symbol = overview.symbol,
+                        name = overview.name,
+                        description = overview.description,
+                        exchange = overview.exchange,
+                        sector = overview.sector,
+                        industry = overview.industry,
+                        marketCap = overview.marketCap,
+                        peRatio = overview.peRatio,
+                        dividendYield = overview.dividendYield
+                    )
+                )
+
+                Timber.tag("product").d("Impl: Fetched company overview: $overview")
+                Resource.Success(overview)
+            } else {
+                // Network not available, try to get from cache
+                val cached = companyOverviewDao.getCompanyOverview(symbol)
+                if (cached != null) {
+                    val overview = CompanyOverview(
+                        symbol = cached.symbol,
+                        name = cached.name ?: symbol,
+                        description = cached.description,
+                        exchange = cached.exchange,
+                        sector = cached.sector,
+                        industry = cached.industry,
+                        marketCap = cached.marketCap,
+                        peRatio = cached.peRatio,
+                        dividendYield = cached.dividendYield
+                    )
+                    Timber.tag("product").d("Impl: Fetched company overview from cache: $overview")
+                    Resource.Success(overview)
+                } else {
+                    Timber.tag("product").d("Impl: No cached company overview available")
+                    Resource.Error("No internet connection and no cached data available")
+                }
+            }
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error getting company overview")
-            val fallbackOverview = CompanyOverview(
-                symbol = symbol,
-                name = symbol, // Use symbol as name
-                description = "Company information not available"
-            )
-            Resource.Success(fallbackOverview)
+            // Try to get from cache if network request failed
+            try {
+                val cached = companyOverviewDao.getCompanyOverview(symbol)
+                if (cached != null) {
+                    val overview = CompanyOverview(
+                        symbol = cached.symbol,
+                        name = cached.name ?: symbol,
+                        description = cached.description,
+                        exchange = cached.exchange,
+                        sector = cached.sector,
+                        industry = cached.industry,
+                        marketCap = cached.marketCap,
+                        peRatio = cached.peRatio,
+                        dividendYield = cached.dividendYield
+                    )
+                    Timber.tag("product").d("Impl: Fetched company overview from cache: $overview")
+                    Resource.Success(overview)
+                } else {
+                    Timber.tag("product").d("Impl: No cached company overview available")
+                    Resource.Error(e.localizedMessage ?: "Failed to load company overview")
+                }
+            } catch (dbException: Exception) {
+                Timber.tag("product").e(dbException, "Error getting company overview from cache")
+                Resource.Error(e.localizedMessage ?: "Failed to load company overview")
+            }
         }
     }
 
     override suspend fun getTimeSeries(symbol: String, timeRange: TimeRange): Resource<List<TimeSeriesDataPoint>> {
-        if (!isNetworkAvailable()) {
-            return Resource.Error("No internet connection")
-        }
-
         return try {
-            // Map TimeRange to API function and interval
-            val (function, interval) = when (timeRange) {
-                TimeRange.ONE_DAY -> Pair("TIME_SERIES_INTRADAY", "60min")
-                TimeRange.ONE_WEEK, TimeRange.ONE_MONTH, TimeRange.THREE_MONTHS -> Pair("TIME_SERIES_DAILY", null)
-                TimeRange.SIX_MONTHS, TimeRange.ONE_YEAR -> Pair("TIME_SERIES_WEEKLY", null)
-            }
-            val response = if (interval != null) {
-                apiService.getTimeSeries(function = function, symbol = symbol, apiKey = apiKey, interval = interval)
+            // Try to fetch from network first
+            if (isNetworkAvailable()) {
+                // Map TimeRange to API function and interval
+                val (function, interval) = when (timeRange) {
+                    TimeRange.ONE_DAY -> Pair("TIME_SERIES_INTRADAY", "60min")
+                    TimeRange.ONE_WEEK, TimeRange.ONE_MONTH, TimeRange.THREE_MONTHS -> Pair("TIME_SERIES_DAILY", null)
+                    TimeRange.SIX_MONTHS, TimeRange.ONE_YEAR -> Pair("TIME_SERIES_WEEKLY", null)
+                }
+
+                val response = if (interval != null) {
+                    apiService.getTimeSeries(function = function, symbol = symbol, apiKey = apiKey, interval = interval)
+                } else {
+                    apiService.getTimeSeries(function = function, symbol = symbol, apiKey = apiKey)
+                }
+
+                val timeSeries = when (timeRange) {
+                    TimeRange.ONE_DAY -> {
+                        response.timeSeriesIntraday?.map { (dateTime, data) ->
+                            TimeSeriesDataPoint(
+                                timestamp = parseDateTimeToTimestamp(dateTime),
+                                open = data.open.toDoubleOrNull() ?: 0.0,
+                                high = data.high.toDoubleOrNull() ?: 0.0,
+                                low = data.low.toDoubleOrNull() ?: 0.0,
+                                close = data.close.toDoubleOrNull() ?: 0.0,
+                                volume = data.volume.toLongOrNull() ?: 0
+                            )
+                        }?.sortedBy { it.timestamp } ?: emptyList()
+                    }
+                    TimeRange.ONE_WEEK, TimeRange.ONE_MONTH, TimeRange.THREE_MONTHS -> {
+                        response.timeSeriesDaily?.map { (date, data) ->
+                            TimeSeriesDataPoint(
+                                timestamp = parseDateToTimestamp(date),
+                                open = data.open.toDoubleOrNull() ?: 0.0,
+                                high = data.high.toDoubleOrNull() ?: 0.0,
+                                low = data.low.toDoubleOrNull() ?: 0.0,
+                                close = data.close.toDoubleOrNull() ?: 0.0,
+                                volume = data.volume.toLongOrNull() ?: 0
+                            )
+                        }?.sortedBy { it.timestamp } ?: emptyList()
+                    }
+                    TimeRange.SIX_MONTHS, TimeRange.ONE_YEAR -> {
+                        response.timeSeriesWeekly?.map { (date, data) ->
+                            TimeSeriesDataPoint(
+                                timestamp = parseDateToTimestamp(date),
+                                open = data.open.toDoubleOrNull() ?: 0.0,
+                                high = data.high.toDoubleOrNull() ?: 0.0,
+                                low = data.low.toDoubleOrNull() ?: 0.0,
+                                close = data.close.toDoubleOrNull() ?: 0.0,
+                                volume = data.volume.toLongOrNull() ?: 0
+                            )
+                        }?.sortedBy { it.timestamp } ?: emptyList()
+                    }
+                }
+
+                // Save to database for caching
+                timeSeriesDao.insertTimeSeries(
+                    TimeSeriesEntity(
+                        symbol = symbol,
+                        timeRange = timeRange.name,
+                        data = gson.toJson(timeSeries)
+                    )
+                )
+
+                Timber.tag("product").d("Impl: Fetched time series data ${symbol}, $interval: ${TimeSeriesEntity(
+                    symbol = symbol,
+                    timeRange = timeRange.name,
+                    data = gson.toJson(timeSeries)
+                )}")
+                Resource.Success(timeSeries)
             } else {
-                apiService.getTimeSeries(function = function, symbol = symbol, apiKey = apiKey)
-            }
-
-            val timeSeries = when (timeRange) {
-                TimeRange.ONE_DAY -> {
-                    response.timeSeriesIntraday?.map { (dateTime, data) ->
-                        TimeSeriesDataPoint(
-                            timestamp = parseDateTimeToTimestamp(dateTime),
-                            open = data.open.toDoubleOrNull() ?: 0.0,
-                            high = data.high.toDoubleOrNull() ?: 0.0,
-                            low = data.low.toDoubleOrNull() ?: 0.0,
-                            close = data.close.toDoubleOrNull() ?: 0.0,
-                            volume = data.volume.toLongOrNull() ?: 0
-                        )
-                    }?.sortedBy { it.timestamp } ?: emptyList()
-                }
-                TimeRange.ONE_WEEK, TimeRange.ONE_MONTH, TimeRange.THREE_MONTHS -> {
-                    response.timeSeriesDaily?.map { (date, data) ->
-                        TimeSeriesDataPoint(
-                            timestamp = parseDateToTimestamp(date),
-                            open = data.open.toDoubleOrNull() ?: 0.0,
-                            high = data.high.toDoubleOrNull() ?: 0.0,
-                            low = data.low.toDoubleOrNull() ?: 0.0,
-                            close = data.close.toDoubleOrNull() ?: 0.0,
-                            volume = data.volume.toLongOrNull() ?: 0
-                        )
-                    }?.sortedBy { it.timestamp } ?: emptyList()
-                }
-                TimeRange.SIX_MONTHS, TimeRange.ONE_YEAR -> {
-                    response.timeSeriesWeekly?.map { (date, data) ->
-                        TimeSeriesDataPoint(
-                            timestamp = parseDateToTimestamp(date),
-                            open = data.open.toDoubleOrNull() ?: 0.0,
-                            high = data.high.toDoubleOrNull() ?: 0.0,
-                            low = data.low.toDoubleOrNull() ?: 0.0,
-                            close = data.close.toDoubleOrNull() ?: 0.0,
-                            volume = data.volume.toLongOrNull() ?: 0
-                        )
-                    }?.sortedBy { it.timestamp } ?: emptyList()
+                // Network not available, try to get from cache
+                val cached = timeSeriesDao.getTimeSeries(symbol, timeRange.name)
+                if (cached != null) {
+                    val timeSeries = gson.fromJson(cached.data, Array<TimeSeriesDataPoint>::class.java).toList()
+                    Timber.tag("product").d("Impl: Fetched time series data from cache: $timeSeries")
+                    Resource.Success(timeSeries)
+                } else {
+                    Timber.tag("product").d("Impl: No cached time series data available")
+                    Resource.Error("No internet connection and no cached data available")
                 }
             }
-
-            Resource.Success(timeSeries)
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error getting time series")
-            Resource.Error(e.localizedMessage ?: "Unknown error")
+            // Try to get from cache if network request failed
+            try {
+                val cached = timeSeriesDao.getTimeSeries(symbol, timeRange.name)
+                if (cached != null) {
+                    val timeSeries = gson.fromJson(cached.data, Array<TimeSeriesDataPoint>::class.java).toList()
+                    Timber.tag("product").d("Impl: Fetched time series data from cache: $timeSeries")
+                    Resource.Success(timeSeries)
+                } else {
+                    Timber.tag("product").d("Impl: No cached time series data available")
+                    Resource.Error(e.localizedMessage ?: "Failed to load time series data")
+                }
+            } catch (dbException: Exception) {
+                Timber.tag("product").e(dbException, "Error getting time series data from cache")
+                Resource.Error(e.localizedMessage ?: "Failed to load time series data")
+            }
         }
     }
 
@@ -363,10 +470,10 @@ class StockRepositoryImpl @Inject constructor(
                     stockDao.insertStock(stock)
                 }
             }
-            Timber.tag("watchlist").d("Adding stock to watchlist: $symbol")
 
             // Use the safe method to avoid duplicates
-            watchlistDao.addStockToWatchlistWithCheck(WatchlistStockCrossRef(watchlistId, symbol))
+            watchlistDao.addStockToWatchlist(WatchlistStockCrossRef(watchlistId, symbol))
+            Timber.tag("watchlist").d("Adding stock to watchlist: $symbol, ${WatchlistStockCrossRef(watchlistId, symbol)}")
             Resource.Success(Unit)
         } catch (e: Exception) {
             Timber.tag("StockRepository").e(e, "Error adding to watchlist: ${e.message}")
@@ -397,7 +504,9 @@ class StockRepositoryImpl @Inject constructor(
     override suspend fun removeFromWatchlist(watchlistId: Long, symbol: String): Resource<Unit> {
         return try {
             watchlistDao.removeStockFromWatchlistSafe(watchlistId, symbol)
-              Resource.Success(Unit)
+
+            Timber.tag("remove").d("Stock removed from watchlist pppp: $symbol")
+            Resource.Success(Unit)
         } catch (e: Exception) {
             Timber.tag("StockRepository").e(e, "Error removing from watchlist")
             Resource.Error(e.localizedMessage ?: "Unknown error")
@@ -477,12 +586,11 @@ class StockRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getWatchlistStockCount(watchlistId: Long): Int {
-        return try {
-            watchlistDao.getWatchlistStockCount(watchlistId)
-        } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error getting watchlist stock count")
-            0
-        }
+    override fun getWatchlistStockCount(watchlistId: Long): Flow<Int> {
+        return watchlistDao.getWatchlistStockCount(watchlistId)
+            .catch { e ->
+                Timber.tag("StockRepository").e(e, "Error getting watchlist stock count flow")
+                emit(0)
+            }
     }
 }

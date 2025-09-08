@@ -91,6 +91,10 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
 
             // Description (unchanged)
             if (!overview.description.isNullOrEmpty()) {
+
+                var expanded by remember { mutableStateOf(false) }
+                var maxLines by remember { mutableStateOf(5) }
+
                 Text(
                     text = "Description",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -103,8 +107,28 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                     text = overview.description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.2
+                    lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.2,
+                    maxLines = if (expanded) Int.MAX_VALUE else maxLines,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { textLayoutResult ->
+                        if (!expanded && textLayoutResult.hasVisualOverflow) {
+                            maxLines = 5 // Show "Read more" only when text overflows
+                        }
+                    }
                 )
+                if (maxLines == 5) {
+                    TextButton(
+                        onClick = { expanded = !expanded },
+                        modifier = Modifier.align(Alignment.Start)
+                    ) {
+                        Text(
+                            text = if (expanded) "Read less" else "Read more",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
 
                 Spacer(modifier = Modifier.height(16.dp))
             }

@@ -45,9 +45,6 @@ fun AppNavGraph(navController: NavHostController) {
         }
 
 
-        composable("watchlist") {
-            WatchlistScreen(navController = navController)
-        }
         composable("watchlist/{watchlistId}") { backStackEntry ->
             val watchlistId = backStackEntry.arguments?.getString("watchlistId")?.toLongOrNull() ?: 0L
             WatchlistDetailScreen(watchlistId = watchlistId, navController = navController)

@@ -52,6 +52,8 @@ fun ExploreScreen(navController: NavController) {
         viewModel.loadStocks()
     }
 
+
+
     // Handle search when query changes
     LaunchedEffect(searchQuery) {
         if (searchQuery.length > 2) {
@@ -427,19 +429,6 @@ fun ExploreScreen(navController: NavController) {
                     }
                 }
             }
-            if (showErrorSnackbar && error != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp)
-                ) {
-                    ErrorSnackbar(
-                        errorMessage = error!!,
-                        onRetry = { viewModel.loadStocks() },
-                        onDismiss = { viewModel.dismissErrorSnackbar() }
-                    )
-                }
-            }
         }
     }
 }
@@ -534,7 +523,8 @@ fun GridStockItem(stock: Stock, onClick: () -> Unit, modifier: Modifier = Modifi
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), // Reduced from titleLarge
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        color = Color.Black
                     )
                 }
 
@@ -546,7 +536,7 @@ fun GridStockItem(stock: Stock, onClick: () -> Unit, modifier: Modifier = Modifi
                     Text(
                         text = "$${stock.price}",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = Color.Black
                     )
 
                     Spacer(modifier = Modifier.height(4.dp)) // Reduced from 8.dp

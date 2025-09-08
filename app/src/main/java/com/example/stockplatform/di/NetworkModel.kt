@@ -21,6 +21,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
+/*
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -37,10 +38,12 @@ object NetworkModule {
             .build()
 
         return Retrofit.Builder()
-            .baseUrl("https://b834b0da-8e9e-4d13-989b-ed3475f130fa.mock.pstmn.io")//("https://www.alphavantage.co/")
+            .baseUrl("https://www.alphavantage.co/")//("https://b834b0da-8e9e-4d13-989b-ed3475f130fa.mock.pstmn.io")//("https://www.alphavantage.co/")
             .addConverterFactory(GsonConverterFactory.create())
             .client(client)
             .build()
             .create(ApiService::class.java)
     }
 }
+
+ */

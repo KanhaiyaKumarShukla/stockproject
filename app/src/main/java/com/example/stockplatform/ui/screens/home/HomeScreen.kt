@@ -46,6 +46,7 @@ fun HomeScreen(navController: NavController) {
                         selected = selectedTab == index,
                         onClick = {
                             selectedTab = index
+                            /*
                             when (index) {
                                 0 -> navController.navigate("explore") {
                                     popUpTo(navController.graph.findStartDestination().id) {
@@ -60,6 +61,8 @@ fun HomeScreen(navController: NavController) {
                                     launchSingleTop = true
                                 }
                             }
+
+                             */
                         }
                     )
                 }

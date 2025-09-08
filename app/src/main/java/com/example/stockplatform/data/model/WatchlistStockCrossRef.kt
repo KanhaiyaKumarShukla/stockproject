@@ -19,7 +19,7 @@ import com.example.stockplatform.data.local.entity.WatchlistEntity
             entity = StockEntity::class,
             parentColumns = ["symbol"],
             childColumns = ["symbol"],
-            onDelete = ForeignKey.CASCADE
+            onDelete = ForeignKey.NO_ACTION
         )
     ]
 )

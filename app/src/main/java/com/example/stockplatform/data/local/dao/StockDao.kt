@@ -13,7 +13,7 @@ interface StockDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStocks(stocks: List<StockEntity>)
 
-    @Query("DELETE FROM stocks WHERE type = :type")
+    @Query("DELETE FROM stocks WHERE type = :type AND type != 'watchlist'")
     suspend fun clearStocksByType(type: String)
 
     @Query("SELECT * FROM stocks WHERE symbol = :symbol")
