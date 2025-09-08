@@ -164,9 +164,19 @@ The API key is securely stored in local.properties and accessed through BuildCon
 The main dashboard displaying top gainers, losers, and most active stocks with beautiful card layouts.
 
 <div align="center">
-  <img src="images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/>
-  <img src="images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/>
+
+  <figure style="display:inline-block; margin:10px;">
+    <img src="images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/>
+    <figcaption>Explore Screen (Light Theme)</figcaption>
+  </figure>
+
+  <figure style="display:inline-block; margin:10px;">
+    <img src="images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/>
+    <figcaption>Explore Screen (Dark Theme)</figcaption>
+  </figure>
+
 </div>
+
 
 
 ### 📈 Top Gainers
