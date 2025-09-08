@@ -130,6 +130,24 @@ The API key is securely stored in local.properties and accessed through BuildCon
 - **Paid Tiers**: Higher limits available
 - The app implements intelligent caching to minimize API calls
 
+## 📱 App Videos
+
+### 🌐 Online Mode (API Call)
+In this mode, the app fetches **real-time stock data** from the API and updates the UI dynamically.
+
+
+▶️ [Watch Full Demo (MP4)](videos/online_mode_api_call.mp4)  
+📂 [View on Google Drive](https://drive.google.com/file/d/1oenuxlp_48kSc9QScpjRQ62EI8MLlQIT/view?usp=drive_link)
+
+
+### 📦 Offline Mode (Cache)
+In this mode, the app loads **cached data** when the network is unavailable, ensuring seamless usability.
+
+
+▶️ [Watch Full Demo (MP4)](videos/offline_mode_cache.mp4)  
+📂 [View on Google Drive](https://drive.google.com/file/d/13zc4C13YZLPdWq1ldZoPoOJb1HRzv3iK/view?usp=drive_link)
+
+
 ## 📱 App Screens
 
 ### 1. Home/Explore Screen
