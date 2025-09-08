@@ -1,3 +1,4 @@
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -11,6 +12,14 @@ android {
     namespace = "com.example.stockplatform"
     compileSdk = 35
 
+    val localProperties = Properties().apply {
+        val localPropertiesFile = rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            load(localPropertiesFile.inputStream())
+        }
+    }
+    val apiKey = localProperties.getProperty("ALPHA_VANTAGE_API_KEY") ?: ""
+
     defaultConfig {
         applicationId = "com.example.stockplatform"
         minSdk = 24
@@ -22,6 +31,8 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        // Make API key available in BuildConfig
+        buildConfigField("String", "ALPHA_VANTAGE_API_KEY", "\"$apiKey\"")
     }
 
     buildTypes {
@@ -41,6 +52,7 @@ android {
         jvmTarget = "11"
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     composeOptions {

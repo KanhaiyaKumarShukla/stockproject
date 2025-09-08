@@ -46,7 +46,6 @@ fun AddToWatchlistDialog(
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
-            // Show create field if enabled
             if (showCreateField) {
                 OutlinedTextField(
                     value = newWatchlistName,
@@ -98,7 +97,6 @@ fun AddToWatchlistDialog(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Toggle between show create field and hide
             Button(
                 onClick = { showCreateField = !showCreateField },
                 modifier = Modifier.fillMaxWidth(),
@@ -112,6 +110,7 @@ fun AddToWatchlistDialog(
         }
     }
 }
+
 @Composable
 fun WatchlistItem(
     watchlist: Watchlist,

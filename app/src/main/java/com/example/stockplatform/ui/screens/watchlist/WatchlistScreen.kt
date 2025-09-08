@@ -1,6 +1,7 @@
 package com.example.stockplatform.ui.screens.watchlist
 
 import android.annotation.SuppressLint
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,10 +39,14 @@ fun WatchlistScreen(navController: NavController) {
     val showCreateDialog by viewModel.showCreateDialog.collectAsState()
     val watchlistCounts by viewModel.watchlistCounts.collectAsState()
 
-    // Load watchlists on first launch
     LaunchedEffect(Unit) {
         if (watchlists.isEmpty()) {
             viewModel.loadWatchlists()
+        }
+    }
+    BackHandler {
+        navController.navigate("main") {
+            popUpTo("main") { inclusive = false }
         }
     }
 
@@ -58,6 +63,19 @@ fun WatchlistScreen(navController: NavController) {
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 ),
+                navigationIcon = {
+                    IconButton(onClick = {
+                        navController.navigate("main") {
+                            popUpTo("main") { inclusive = false }
+                        }
+                    }) {
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Back to Explore",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
                 actions = {
                     IconButton(
                         onClick = { viewModel.showCreateDialog() },
@@ -114,7 +132,9 @@ fun WatchlistScreen(navController: NavController) {
                             watchlist = watchlist,
                             stockCount = stockCount,
                             onWatchlistClick = {
-                                navController.navigate("watchlist/${watchlist.id}")
+                                navController.navigate("watchlist/${watchlist.id}"){
+                                    launchSingleTop = true
+                                }
                             },
                             onDeleteClick = { viewModel.deleteWatchlist(watchlist.id) }
                         )
@@ -122,7 +142,6 @@ fun WatchlistScreen(navController: NavController) {
                 }
             }
 
-            // Create watchlist dialog
             if (showCreateDialog) {
                 CreateWatchlistDialog(
                     onDismiss = { viewModel.hideCreateDialog() },
@@ -274,9 +293,11 @@ fun WatchlistDetailScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
-    // Load watchlist stocks
     LaunchedEffect(watchlistId) {
         viewModel.selectWatchlist(watchlistId)
+    }
+    BackHandler {
+        navController.popBackStack()
     }
 
     val watchlist = viewModel.watchlists.value.find { it.id == watchlistId }

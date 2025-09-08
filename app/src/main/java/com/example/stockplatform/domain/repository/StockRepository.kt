@@ -11,7 +11,6 @@ import com.example.stockplatform.ui.screens.product.TimeRange
 import kotlinx.coroutines.flow.Flow
 
 interface StockRepository {
-    // Stocks
     fun getTopGainers(): Flow<List<Stock>>
     fun getTopLosers(): Flow<List<Stock>>
     fun getMostActive(): Flow<List<Stock>>
@@ -19,13 +18,13 @@ interface StockRepository {
     suspend fun searchStocks(query: String): Resource<List<Stock>>
     suspend fun getCompanyOverview(symbol: String): Resource<CompanyOverview>
     suspend fun getTimeSeries(symbol: String, timeRange: TimeRange): Resource<List<TimeSeriesDataPoint>>
-    // Watchlist
+
     fun getWatchlists(): Flow<List<Watchlist>>
     suspend fun createWatchlist(name: String): Resource<Long>
     suspend fun addToWatchlist(watchlistId: Long, symbol: String): Resource<Unit>
     suspend fun removeFromWatchlist(watchlistId: Long, symbol: String): Resource<Unit>
     fun getWatchlistStocks(watchlistId: Long): Flow<List<Stock>>
-    suspend fun isStockInWatchlist(watchlistId: Long, symbol: String): Boolean
+    suspend fun isStockInWatchlist(symbol: String): Boolean
 
     suspend fun getStocksByType(type: String, page: Int): Resource<List<Stock>>
 

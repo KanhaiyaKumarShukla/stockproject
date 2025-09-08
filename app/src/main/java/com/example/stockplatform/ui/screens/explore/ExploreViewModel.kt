@@ -85,7 +85,7 @@ class ExploreViewModel @Inject constructor(
             } catch (e: Exception) {
                 _error.value = e.message ?: "Failed to load stocks"
                 _showErrorSnackbar.value = true
-                Timber.e(e, "Error loading stocks")
+                //Timber.e(e, "Error loading stocks")
             } finally {
                 _isLoading.value = false
             }
@@ -118,7 +118,7 @@ class ExploreViewModel @Inject constructor(
             } catch (e: Exception) {
                 _error.value = e.message ?: "Failed to search stocks"
                 _showErrorSnackbar.value = true
-                Timber.e(e, "Error searching stocks")
+                //Timber.e(e, "Error searching stocks")
             } finally {
                 _isSearching.value = false
             }

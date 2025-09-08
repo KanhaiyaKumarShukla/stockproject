@@ -33,6 +33,9 @@ interface WatchlistDao {
     @Query("SELECT EXISTS(SELECT * FROM watchlist_stock_cross_ref WHERE watchlistId = :watchlistId AND symbol = :symbol)")
     suspend fun isStockInWatchlist(watchlistId: Long, symbol: String): Boolean
 
+    @Query("SELECT EXISTS(SELECT * FROM watchlist_stock_cross_ref WHERE symbol = :symbol)")
+    suspend fun isStockInAnyWatchlist(symbol: String): Boolean
+
     @Query("DELETE FROM watchlist_stock_cross_ref WHERE watchlistId = :watchlistId")
     suspend fun removeAllStocksFromWatchlist(watchlistId: Long)
 

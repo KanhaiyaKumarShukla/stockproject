@@ -38,14 +38,12 @@ object DatabaseModule {
     @Provides
     fun provideWatchlistDao(db: StockDatabase): WatchlistDao = db.watchlistDao()
 
-    // Add these new providers
     @Provides
     fun provideCompanyOverviewDao(db: StockDatabase): CompanyOverviewDao = db.companyOverviewDao()
 
     @Provides
     fun provideTimeSeriesDao(db: StockDatabase): TimeSeriesDao = db.timeSeriesDao()
 
-    // Add Gson provider
     @Provides
     @Singleton
     fun provideGson(): Gson = Gson()

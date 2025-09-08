@@ -21,7 +21,7 @@ data class CompanyOverviewEntity(
 data class TimeSeriesEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val symbol: String,
-    val timeRange: String, // Store as string (e.g., "ONE_DAY")
-    val data: String, // Store as JSON string
+    val timeRange: String,
+    val data: String,
     val lastUpdated: Long = System.currentTimeMillis()
 )

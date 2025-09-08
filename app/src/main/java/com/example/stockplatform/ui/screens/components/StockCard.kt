@@ -75,7 +75,6 @@ fun StockCard(stock: Stock, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Left side: Symbol and Name
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
@@ -103,7 +102,6 @@ fun StockCard(stock: Stock, onClick: () -> Unit) {
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                // Right side: Price and Change
                 Column(
                     horizontalAlignment = Alignment.End
                 ) {
@@ -147,7 +145,6 @@ fun StockCard(stock: Stock, onClick: () -> Unit) {
                 }
             }
 
-            // Visual indicator on the right edge
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

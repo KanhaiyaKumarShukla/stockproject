@@ -39,12 +39,10 @@ fun SearchScreen(navController: NavController) {
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
 
-    // Handle back button press
     BackHandler {
         navController.popBackStack()
     }
 
-    // Clear results when query is empty
     LaunchedEffect(searchQuery) {
         if (searchQuery.isEmpty()) {
             viewModel.clearSearch()
@@ -55,7 +53,6 @@ fun SearchScreen(navController: NavController) {
 
     Scaffold(
         topBar = {
-            // Custom search bar in the top app bar
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -70,7 +67,6 @@ fun SearchScreen(navController: NavController) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
 
-                    // Search field
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
@@ -188,7 +184,6 @@ fun SearchScreen(navController: NavController) {
     }
 }
 
-// Enhanced SearchStockCard with better design
 @Composable
 fun SearchStockCard(stock: Stock, onClick: () -> Unit) {
     Card(

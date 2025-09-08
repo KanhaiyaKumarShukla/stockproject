@@ -48,14 +48,12 @@ fun StockChart(timeSeries: List<com.example.stockplatform.domain.model.TimeSerie
         return
     }
 
-    // Calculate price change for color determination
     val firstPrice = timeSeries.first().close
     val lastPrice = timeSeries.last().close
     val isPositive = lastPrice >= firstPrice
     val lineColor = if (isPositive) Color(0xFF2E7D32) else Color(0xFFC62828)
     val fillColor = if (isPositive) Color(0x402E7D32) else Color(0x40C62828)
 
-    // Get min and max values for scaling
     val minPrice = timeSeries.minOf { it.close }
     val maxPrice = timeSeries.maxOf { it.close }
 
@@ -66,7 +64,6 @@ fun StockChart(timeSeries: List<com.example.stockplatform.domain.model.TimeSerie
             .height(300.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Simple line chart implementation using Canvas
             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                 if (timeSeries.size < 2) return@Canvas
 
@@ -77,7 +74,6 @@ fun StockChart(timeSeries: List<com.example.stockplatform.domain.model.TimeSerie
                 val xStep = (width - 2f * padding) / (timeSeries.size - 1f)
                 val yScale = (height - 2f * padding) / (maxPrice - minPrice)
 
-                // Draw filled area under line
                 val path = Path().apply {
                     moveTo(padding, height - padding)
 
@@ -105,7 +101,6 @@ fun StockChart(timeSeries: List<com.example.stockplatform.domain.model.TimeSerie
                     )
                 )
 
-                // Draw line
                 val linePath = Path().apply {
                     timeSeries.forEachIndexed { index, dataPoint ->
                         val x = padding + index * xStep
@@ -125,7 +120,6 @@ fun StockChart(timeSeries: List<com.example.stockplatform.domain.model.TimeSerie
                     style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
 
-                // Draw current price indicator
                 val lastPoint = timeSeries.last()
                 val lastX = padding + (timeSeries.size - 1) * xStep
                 val lastY = height - padding - (lastPoint.close - minPrice) * yScale
@@ -137,7 +131,6 @@ fun StockChart(timeSeries: List<com.example.stockplatform.domain.model.TimeSerie
                 )
             }
 
-            // Current price label
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -159,7 +152,6 @@ fun StockChart(timeSeries: List<com.example.stockplatform.domain.model.TimeSerie
     }
 }
 
-// Helper function to format timestamp based on time range
 private fun formatTimestamp(timestamp: Long, timeRange: TimeRange): String {
     val date = Date(timestamp)
     return when (timeRange) {
@@ -172,7 +164,6 @@ private fun formatTimestamp(timestamp: Long, timeRange: TimeRange): String {
     }
 }
 
-// TimeRange enum
 enum class TimeRange(val displayName: String) {
     ONE_DAY("1D"),
     ONE_WEEK("1W"),
@@ -182,7 +173,6 @@ enum class TimeRange(val displayName: String) {
     ONE_YEAR("1Y")
 }
 
-// Data classes
 data class TimeSeriesDataPoint(
     val timestamp: Long,
     val open: Double,

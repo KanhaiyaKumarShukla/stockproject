@@ -119,7 +119,7 @@ class ProductViewModel @Inject constructor(
             _isLoading.value = true
             try {
                 val watchlistId = getDefaultWatchlistId()
-                _isInWatchlist.value = repository.isStockInWatchlist(watchlistId, currentSymbol)
+                _isInWatchlist.value = repository.isStockInWatchlist(currentSymbol)
             } catch (e: Exception) {
                 Timber.e(e, "Error checking watchlist status")
             } finally {

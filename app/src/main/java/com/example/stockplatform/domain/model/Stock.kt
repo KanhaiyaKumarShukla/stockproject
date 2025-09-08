@@ -7,7 +7,7 @@ data class Stock(
     val changeAmount: Double,
     val changePercentage: String,
     val volume: String,
-    val region: String? = null, // Make these optional
+    val region: String? = null,
     val currency: String? = null,
     val type: String? = null
 )

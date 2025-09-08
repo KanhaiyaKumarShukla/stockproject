@@ -19,14 +19,12 @@ import com.example.stockplatform.ui.screens.watchlist.WatchlistScreen
 fun AppNavGraph(navController: NavHostController) {
     NavHost(
         navController = navController,
-        startDestination = "main" // Changed from "home" to "main"
+        startDestination = "main"
     ) {
-        // Main screen with bottom navigation
         composable("main") {
             HomeScreen(navController = navController)
         }
 
-        // Product detail screen
         composable(
             route = "product/{symbol}",
             arguments = listOf(navArgument("symbol") { type = NavType.StringType })
@@ -35,7 +33,6 @@ fun AppNavGraph(navController: NavHostController) {
             ProductScreen(symbol = symbol, navController = navController)
         }
 
-        // View All screen for different sections
         composable(
             route = "viewAll/{section}",
             arguments = listOf(navArgument("section") { type = NavType.StringType })
@@ -43,7 +40,12 @@ fun AppNavGraph(navController: NavHostController) {
             val section = backStackEntry.arguments?.getString("section") ?: ""
             ViewAllScreen(section = section, navController = navController)
         }
+        /*
+        composable("watchlist") {
+            WatchlistScreen(navController = navController)
+        }
 
+         */
 
         composable("watchlist/{watchlistId}") { backStackEntry ->
             val watchlistId = backStackEntry.arguments?.getString("watchlistId")?.toLongOrNull() ?: 0L

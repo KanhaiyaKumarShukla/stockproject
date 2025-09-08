@@ -54,7 +54,6 @@ fun ExploreScreen(navController: NavController) {
 
 
 
-    // Handle search when query changes
     LaunchedEffect(searchQuery) {
         if (searchQuery.length > 2) {
             viewModel.searchStocks(searchQuery)
@@ -77,7 +76,7 @@ fun ExploreScreen(navController: NavController) {
                         Icon(
                             Icons.Default.Search,
                             contentDescription = "Search",
-                            modifier = Modifier.size(28.dp) // Larger search icon
+                            modifier = Modifier.size(28.dp)
                         )
                     },
                     trailingIcon = {
@@ -353,7 +352,6 @@ fun ExploreScreen(navController: NavController) {
                         }
                     } else {
                         item {
-                            // 2x2 grid for most active
                             val chunkedActive = mostActive.chunked(4)
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -452,7 +450,7 @@ fun SectionHeader(title: String, onClickViewAll: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp) // Reduced from 16.dp to 8.dp
+            .padding(vertical = 8.dp)
     ) {
         Text(
             text = title,
@@ -528,7 +526,6 @@ fun GridStockItem(stock: Stock, onClick: () -> Unit, modifier: Modifier = Modifi
                     )
                 }
 
-                // Price and change info - made more compact
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth()
@@ -549,7 +546,6 @@ fun GridStockItem(stock: Stock, onClick: () -> Unit, modifier: Modifier = Modifi
                     )
                 }
 
-                // Visual indicator - made thinner
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -572,7 +568,6 @@ fun GridStockItem(stock: Stock, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-// New component for grid items
 @Composable
 fun StockGridItem(stock: Stock, onClick: () -> Unit) {
     Card(

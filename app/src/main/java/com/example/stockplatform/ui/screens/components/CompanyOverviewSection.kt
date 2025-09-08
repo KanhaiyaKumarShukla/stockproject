@@ -46,7 +46,6 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            // Company Header (unchanged)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -70,7 +69,6 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                     )
                 }
 
-                // Exchange badge
                 if (!overview.exchange.isNullOrEmpty()) {
                     Box(
                         modifier = Modifier
@@ -89,7 +87,6 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Description (unchanged)
             if (!overview.description.isNullOrEmpty()) {
 
                 var expanded by remember { mutableStateOf(false) }
@@ -133,7 +130,6 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            // Key Metrics Grid - FIXED with equal height cards
             Text(
                 text = "Key Metrics",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -142,16 +138,13 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Use a fixed grid with equal height rows
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // First row
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Sector card
                     if (!overview.sector.isNullOrEmpty()) {
                         EqualHeightMetricCard(
                             title = "Sector",
@@ -160,11 +153,9 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        // Empty space to maintain grid structure
                         Spacer(modifier = Modifier.weight(1f))
                     }
 
-                    // Industry card
                     if (!overview.industry.isNullOrEmpty()) {
                         EqualHeightMetricCard(
                             title = "Industry",
@@ -173,17 +164,14 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        // Empty space to maintain grid structure
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }
 
-                // Second row
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Market Cap card
                     if (!overview.marketCap.isNullOrEmpty()) {
                         EqualHeightMetricCard(
                             title = "Market Cap",
@@ -192,11 +180,9 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        // Empty space to maintain grid structure
                         Spacer(modifier = Modifier.weight(1f))
                     }
 
-                    // P/E Ratio card
                     if (!overview.peRatio.isNullOrEmpty()) {
                         EqualHeightMetricCard(
                             title = "P/E Ratio",
@@ -205,17 +191,14 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        // Empty space to maintain grid structure
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }
 
-                // Third row
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    // Dividend Yield card
                     if (!overview.dividendYield.isNullOrEmpty()) {
                         EqualHeightMetricCard(
                             title = "Dividend Yield",
@@ -224,11 +207,9 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        // Empty space to maintain grid structure
                         Spacer(modifier = Modifier.weight(1f))
                     }
 
-                    // Exchange card
                     if (!overview.exchange.isNullOrEmpty()) {
                         EqualHeightMetricCard(
                             title = "Exchange",
@@ -237,7 +218,6 @@ fun CompanyOverviewSection(overview: CompanyOverview?) {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        // Empty space to maintain grid structure
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }
@@ -253,7 +233,6 @@ fun EqualHeightMetricCard(
     icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
-    // Use a Box with fixed height to ensure consistent card sizing
     Box(modifier = modifier) {
         Card(
             modifier = Modifier.fillMaxSize(),
@@ -296,13 +275,11 @@ fun EqualHeightMetricCard(
     }
 }
 
-// Add a fixed height modifier extension to ensure consistent sizing
 fun Modifier.equalHeight() = this
-    .heightIn(min = 80.dp) // Set a minimum height for consistency
-    .defaultMinSize(minHeight = 80.dp) // Ensure minimum size
+    .heightIn(min = 80.dp)
+    .defaultMinSize(minHeight = 80.dp)
 
 
-// Helper function to format market cap
 private fun formatMarketCap(marketCap: String?): String {
     if (marketCap.isNullOrEmpty()) return "N/A"
 
@@ -320,5 +297,4 @@ private fun formatMarketCap(marketCap: String?): String {
     }
 }
 
-// Extension function to format numbers
 private fun Double.format(digits: Int): String = "%.${digits}f".format(this)

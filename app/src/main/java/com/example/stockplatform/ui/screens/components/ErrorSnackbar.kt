@@ -47,7 +47,7 @@ fun ErrorSnackbar(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.errorContainer,
-            tonalElevation = 6.dp,   // Or shadowElevation if you want shadows
+            tonalElevation = 6.dp,
         ) {
             Column(
                 modifier = Modifier.padding(16.dp)

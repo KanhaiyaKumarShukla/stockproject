@@ -39,6 +39,7 @@ import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Locale
 import javax.inject.Inject
+import javax.inject.Named
 
 class StockRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
@@ -47,11 +48,11 @@ class StockRepositoryImpl @Inject constructor(
     private val companyOverviewDao: CompanyOverviewDao,
     private val timeSeriesDao: TimeSeriesDao,
     private val connectivityManager: ConnectivityManager,
-    private val gson: Gson
-
+    private val gson: Gson,
+    @Named("AlphaVantageApiKey") private val apiKey: String
 ) : StockRepository {
 
-    private val apiKey = "BCSI0CMN46ZR69VS" // "N7YSAV4N0RNNQ51P" //"H46FSUYVU2WW3H7A" // "demo" //temp: // 01: "BCSI0CMN46ZR69VS" // orig:"B2DEOYJ68VWNBEK6"
+    // private val apiKey = "B2DEOYJ68VWNBEK6" // "BCSI0CMN46ZR69VS" // "N7YSAV4N0RNNQ51P" //"H46FSUYVU2WW3H7A" // "demo" //temp: // 01: "BCSI0CMN46ZR69VS" // orig:"B2DEOYJ68VWNBEK6"
     private val cacheDuration = 5 * 60 * 1000
 
     override fun getTopGainers(): Flow<List<Stock>> {
@@ -76,7 +77,7 @@ class StockRepositoryImpl @Inject constructor(
     override suspend fun refreshTopGainersLosers() {
 
         if (!isNetworkAvailable()) {
-            Timber.e("No network connection available")
+            // Timber.e("No network connection available")
             throw NoNetworkException("No internet connection")
         }
         try {
@@ -86,11 +87,10 @@ class StockRepositoryImpl @Inject constructor(
             val losersList = response.topLosers ?: emptyList()
             val activeList = response.mostActive ?: emptyList()
 
-            // Process gainers
             val gainerEntities = gainersList.map { dto ->
                 StockEntity(
                     symbol = dto.symbol,
-                    name = dto.symbol, // Using symbol as name since API doesn't provide name
+                    name = dto.symbol,
                     price = dto.price.toDoubleOrNull() ?: 0.0,
                     changeAmount = dto.changeAmount.toDoubleOrNull() ?: 0.0,
                     changePercentage = dto.changePercentage,
@@ -99,7 +99,6 @@ class StockRepositoryImpl @Inject constructor(
                 )
             }
 
-            // Process losers
             val loserEntities = losersList.map { dto ->
                 StockEntity(
                     symbol = dto.symbol,
@@ -112,7 +111,6 @@ class StockRepositoryImpl @Inject constructor(
                 )
             }
 
-            // Process most active
             val activeEntities = activeList.map { dto ->
                 StockEntity(
                     symbol = dto.symbol,
@@ -125,7 +123,6 @@ class StockRepositoryImpl @Inject constructor(
                 )
             }
 
-            // Update database
             stockDao.clearStocksByType("gainer")
             stockDao.insertStocks(gainerEntities)
 
@@ -136,19 +133,19 @@ class StockRepositoryImpl @Inject constructor(
             stockDao.insertStocks(activeEntities)
 
         }catch (e: UnknownHostException) {
-            Timber.e(e, "Network error: Cannot resolve host")
+            //Timber.e(e, "Network error: Cannot resolve host")
             throw NetworkException("Cannot connect to server. Please check your internet connection.")
         } catch (e: SocketTimeoutException) {
-            Timber.e(e, "Network error: Request timeout")
+            //Timber.e(e, "Network error: Request timeout")
             throw NetworkException("Request timed out. Please try again.")
         } catch (e: IOException) {
-            Timber.e(e, "Network error: ${e.message}")
+            //Timber.e(e, "Network error: ${e.message}")
             throw NetworkException("Network error: ${e.message}")
         }catch (e: SQLiteCantOpenDatabaseException) {
-            Timber.tag("StockRepositoryDB").e("Database unavailable: ${e.message}")
+            //Timber.tag("StockRepositoryDB").e("Database unavailable: ${e.message}")
             throw e
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error refreshing top gainers/losers")
+            //Timber.tag("StockRepository").e(e, "Error refreshing top gainers/losers")
             throw e
         }
     }
@@ -176,7 +173,6 @@ class StockRepositoryImpl @Inject constructor(
         return try {
             val response = apiService.searchStocks(keywords = query, apiKey = apiKey)
 
-            // Handle nullable bestMatches
             val stocks = response.bestMatches?.map { match ->
                 Stock(
                     symbol = match.symbol,
@@ -193,16 +189,16 @@ class StockRepositoryImpl @Inject constructor(
 
             Resource.Success(stocks)
         } catch (e: UnknownHostException) {
-            Timber.e(e, "Network error in searchStocks")
+            //Timber.e(e, "Network error in searchStocks")
             Resource.Error("Cannot connect to server. Please check your internet connection.")
         } catch (e: SocketTimeoutException) {
-            Timber.e(e, "Timeout error in searchStocks")
+            //Timber.e(e, "Timeout error in searchStocks")
             Resource.Error("Request timed out. Please try again.")
         } catch (e: IOException) {
-            Timber.e(e, "IO error in searchStocks")
+            //Timber.e(e, "IO error in searchStocks")
             Resource.Error("Network error: ${e.message}")
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error searching stocks")
+            //Timber.tag("StockRepository").e(e, "Error searching stocks")
             Resource.Error(e.localizedMessage ?: "Unknown error")
         }
     }
@@ -210,7 +206,6 @@ class StockRepositoryImpl @Inject constructor(
 
     override suspend fun getCompanyOverview(symbol: String): Resource<CompanyOverview> {
         return try {
-            // Try to fetch from network first
             if (isNetworkAvailable()) {
                 val response = apiService.getCompanyOverview(symbol = symbol, apiKey = apiKey)
                 val overview = CompanyOverview(
@@ -225,7 +220,6 @@ class StockRepositoryImpl @Inject constructor(
                     dividendYield = response.dividendYield
                 )
 
-                // Save to database for caching
                 companyOverviewDao.insertCompanyOverview(
                     CompanyOverviewEntity(
                         symbol = overview.symbol,
@@ -240,10 +234,9 @@ class StockRepositoryImpl @Inject constructor(
                     )
                 )
 
-                Timber.tag("product").d("Impl: Fetched company overview: $overview")
+                //Timber.tag("product").d("Impl: Fetched company overview: $overview")
                 Resource.Success(overview)
             } else {
-                // Network not available, try to get from cache
                 val cached = companyOverviewDao.getCompanyOverview(symbol)
                 if (cached != null) {
                     val overview = CompanyOverview(
@@ -257,15 +250,14 @@ class StockRepositoryImpl @Inject constructor(
                         peRatio = cached.peRatio,
                         dividendYield = cached.dividendYield
                     )
-                    Timber.tag("product").d("Impl: Fetched company overview from cache: $overview")
+                    //Timber.tag("product").d("Impl: Fetched company overview from cache: $overview")
                     Resource.Success(overview)
                 } else {
-                    Timber.tag("product").d("Impl: No cached company overview available")
+                    //Timber.tag("product").d("Impl: No cached company overview available")
                     Resource.Error("No internet connection and no cached data available")
                 }
             }
         } catch (e: Exception) {
-            // Try to get from cache if network request failed
             try {
                 val cached = companyOverviewDao.getCompanyOverview(symbol)
                 if (cached != null) {
@@ -280,14 +272,14 @@ class StockRepositoryImpl @Inject constructor(
                         peRatio = cached.peRatio,
                         dividendYield = cached.dividendYield
                     )
-                    Timber.tag("product").d("Impl: Fetched company overview from cache: $overview")
+                    //Timber.tag("product").d("Impl: Fetched company overview from cache: $overview")
                     Resource.Success(overview)
                 } else {
-                    Timber.tag("product").d("Impl: No cached company overview available")
+                    //Timber.tag("product").d("Impl: No cached company overview available")
                     Resource.Error(e.localizedMessage ?: "Failed to load company overview")
                 }
             } catch (dbException: Exception) {
-                Timber.tag("product").e(dbException, "Error getting company overview from cache")
+                //Timber.tag("product").e(dbException, "Error getting company overview from cache")
                 Resource.Error(e.localizedMessage ?: "Failed to load company overview")
             }
         }
@@ -295,9 +287,7 @@ class StockRepositoryImpl @Inject constructor(
 
     override suspend fun getTimeSeries(symbol: String, timeRange: TimeRange): Resource<List<TimeSeriesDataPoint>> {
         return try {
-            // Try to fetch from network first
             if (isNetworkAvailable()) {
-                // Map TimeRange to API function and interval
                 val (function, interval) = when (timeRange) {
                     TimeRange.ONE_DAY -> Pair("TIME_SERIES_INTRADAY", "60min")
                     TimeRange.ONE_WEEK, TimeRange.ONE_MONTH, TimeRange.THREE_MONTHS -> Pair("TIME_SERIES_DAILY", null)
@@ -349,7 +339,6 @@ class StockRepositoryImpl @Inject constructor(
                     }
                 }
 
-                // Save to database for caching
                 timeSeriesDao.insertTimeSeries(
                     TimeSeriesEntity(
                         symbol = symbol,
@@ -358,38 +347,39 @@ class StockRepositoryImpl @Inject constructor(
                     )
                 )
 
+                /*
                 Timber.tag("product").d("Impl: Fetched time series data ${symbol}, $interval: ${TimeSeriesEntity(
                     symbol = symbol,
                     timeRange = timeRange.name,
                     data = gson.toJson(timeSeries)
                 )}")
+
+                 */
                 Resource.Success(timeSeries)
             } else {
-                // Network not available, try to get from cache
                 val cached = timeSeriesDao.getTimeSeries(symbol, timeRange.name)
                 if (cached != null) {
                     val timeSeries = gson.fromJson(cached.data, Array<TimeSeriesDataPoint>::class.java).toList()
-                    Timber.tag("product").d("Impl: Fetched time series data from cache: $timeSeries")
+                    //Timber.tag("product").d("Impl: Fetched time series data from cache: $timeSeries")
                     Resource.Success(timeSeries)
                 } else {
-                    Timber.tag("product").d("Impl: No cached time series data available")
+                    //Timber.tag("product").d("Impl: No cached time series data available")
                     Resource.Error("No internet connection and no cached data available")
                 }
             }
         } catch (e: Exception) {
-            // Try to get from cache if network request failed
             try {
                 val cached = timeSeriesDao.getTimeSeries(symbol, timeRange.name)
                 if (cached != null) {
                     val timeSeries = gson.fromJson(cached.data, Array<TimeSeriesDataPoint>::class.java).toList()
-                    Timber.tag("product").d("Impl: Fetched time series data from cache: $timeSeries")
+                    //Timber.tag("product").d("Impl: Fetched time series data from cache: $timeSeries")
                     Resource.Success(timeSeries)
                 } else {
-                    Timber.tag("product").d("Impl: No cached time series data available")
+                    //Timber.tag("product").d("Impl: No cached time series data available")
                     Resource.Error(e.localizedMessage ?: "Failed to load time series data")
                 }
             } catch (dbException: Exception) {
-                Timber.tag("product").e(dbException, "Error getting time series data from cache")
+                //Timber.tag("product").e(dbException, "Error getting time series data from cache")
                 Resource.Error(e.localizedMessage ?: "Failed to load time series data")
             }
         }
@@ -423,33 +413,30 @@ class StockRepositoryImpl @Inject constructor(
             val id = watchlistDao.insertWatchlist(WatchlistEntity(name = name))
             Resource.Success(id)
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error creating watchlist")
+            //Timber.tag("StockRepository").e(e, "Error creating watchlist")
             Resource.Error(e.localizedMessage ?: "Unknown error")
         }
     }
 
     override suspend fun addToWatchlist(watchlistId: Long, symbol: String): Resource<Unit> {
         return try {
-            // First, check if the watchlist exists
             val watchlists = watchlistDao.getWatchlists().first()
             val watchlistExists = watchlists.any { it.id == watchlistId }
 
             if (!watchlistExists) {
-                Timber.tag("Watchlist").e("Watchlist does not exist")
+                //Timber.tag("Watchlist").e("Watchlist does not exist")
                 return Resource.Error("Watchlist does not exist")
             }
 
-            // Ensure the stock exists in our database
             var stock = stockDao.getStock(symbol)
             if (stock == null) {
-                // If stock doesn't exist, try to fetch company overview
                 val overviewResult = getCompanyOverview(symbol)
                 if (overviewResult is Resource.Success) {
                     val overview = overviewResult.data
                     stock = StockEntity(
                         symbol = overview.symbol,
                         name = overview.name ?: symbol,
-                        price = 0.0, // Will be updated later
+                        price = 0.0,
                         changeAmount = 0.0,
                         changePercentage = "",
                         volume = "",
@@ -457,7 +444,6 @@ class StockRepositoryImpl @Inject constructor(
                     )
                     stockDao.insertStock(stock)
                 } else {
-                    // Create a minimal stock entry if API call fails
                     stock = StockEntity(
                         symbol = symbol,
                         name = symbol,
@@ -471,12 +457,11 @@ class StockRepositoryImpl @Inject constructor(
                 }
             }
 
-            // Use the safe method to avoid duplicates
             watchlistDao.addStockToWatchlist(WatchlistStockCrossRef(watchlistId, symbol))
-            Timber.tag("watchlist").d("Adding stock to watchlist: $symbol, ${WatchlistStockCrossRef(watchlistId, symbol)}")
+            //Timber.tag("watchlist").d("Adding stock to watchlist: $symbol, ${WatchlistStockCrossRef(watchlistId, symbol)}")
             Resource.Success(Unit)
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error adding to watchlist: ${e.message}")
+            //Timber.tag("StockRepository").e(e, "Error adding to watchlist: ${e.message}")
             Resource.Error("Failed to add to watchlist: ${e.localizedMessage ?: "Unknown error"}")
         }
     }
@@ -484,19 +469,17 @@ class StockRepositoryImpl @Inject constructor(
         return try {
             val watchlists = watchlistDao.getWatchlists().first()
             if (watchlists.isEmpty()) {
-                // Create a default watchlist
                 watchlistDao.insertWatchlist(WatchlistEntity(name = "My Watchlist"))
             } else {
                 watchlists.first().id
             }
         } catch (e: Exception) {
-            Timber.e(e, "Error ensuring default watchlist exists")
-            // Try to create a watchlist as fallback
+            //Timber.e(e, "Error ensuring default watchlist exists")
             try {
                 watchlistDao.insertWatchlist(WatchlistEntity(name = "My Watchlist"))
             } catch (e2: Exception) {
-                Timber.e(e2, "Failed to create fallback watchlist")
-                1L // Return a default ID
+                //Timber.e(e2, "Failed to create fallback watchlist")
+                1L
             }
         }
     }
@@ -505,10 +488,10 @@ class StockRepositoryImpl @Inject constructor(
         return try {
             watchlistDao.removeStockFromWatchlistSafe(watchlistId, symbol)
 
-            Timber.tag("remove").d("Stock removed from watchlist pppp: $symbol")
+            //Timber.tag("remove").d("Stock removed from watchlist pppp: $symbol")
             Resource.Success(Unit)
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error removing from watchlist")
+            //Timber.tag("StockRepository").e(e, "Error removing from watchlist")
             Resource.Error(e.localizedMessage ?: "Unknown error")
         }
     }
@@ -519,17 +502,16 @@ class StockRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun isStockInWatchlist(watchlistId: Long, symbol: String): Boolean {
+    override suspend fun isStockInWatchlist(symbol: String): Boolean {
         return try {
-            watchlistDao.isStockInWatchlist(watchlistId, symbol)
+            watchlistDao.isStockInAnyWatchlist(symbol)
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error checking if stock is in watchlist")
+            //Timber.tag("StockRepository").e(e, "Error checking if stock is in watchlist")
             false
         }
     }
 
 
-    // Extension functions to convert entities to domain models
     private fun StockEntity.toStock(): Stock {
         return Stock(
             symbol = symbol,
@@ -549,7 +531,6 @@ class StockRepositoryImpl @Inject constructor(
     }
     override suspend fun getStocksByType(type: String, page: Int): Resource<List<Stock>> {
         return try {
-            // Get the entities directly (not as Flow)
             val entities = when (type) {
                 "gainer" -> stockDao.getStocksByTypeOnce("gainer")
                 "loser" -> stockDao.getStocksByTypeOnce("loser")
@@ -559,7 +540,7 @@ class StockRepositoryImpl @Inject constructor(
 
             Resource.Success(entities.map { it.toStock() })
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error getting stocks by type: $type")
+            //Timber.tag("StockRepository").e(e, "Error getting stocks by type: $type")
             Resource.Error(e.localizedMessage ?: "Unknown error")
         }
     }
@@ -572,16 +553,14 @@ class StockRepositoryImpl @Inject constructor(
 
     override suspend fun deleteWatchlist(watchlistId: Long): Resource<Unit> {
         return try {
-            // First, remove all stock associations from this watchlist
-            // (This is important to maintain database integrity)
+
             watchlistDao.removeAllStocksFromWatchlist(watchlistId)
 
-            // Then delete the watchlist itself
             watchlistDao.deleteWatchlist(watchlistId)
 
             Resource.Success(Unit)
         } catch (e: Exception) {
-            Timber.tag("StockRepository").e(e, "Error deleting watchlist")
+            //Timber.tag("StockRepository").e(e, "Error deleting watchlist")
             Resource.Error(e.localizedMessage ?: "Failed to delete watchlist")
         }
     }
@@ -589,7 +568,7 @@ class StockRepositoryImpl @Inject constructor(
     override fun getWatchlistStockCount(watchlistId: Long): Flow<Int> {
         return watchlistDao.getWatchlistStockCount(watchlistId)
             .catch { e ->
-                Timber.tag("StockRepository").e(e, "Error getting watchlist stock count flow")
+                //Timber.tag("StockRepository").e(e, "Error getting watchlist stock count flow")
                 emit(0)
             }
     }

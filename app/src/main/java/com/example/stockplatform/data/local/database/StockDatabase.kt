@@ -14,7 +14,6 @@ import com.example.stockplatform.data.local.entity.TimeSeriesEntity
 import com.example.stockplatform.data.local.entity.WatchlistEntity
 import com.example.stockplatform.data.model.WatchlistStockCrossRef
 
-// data/local/StockDatabase.kt
 @Database(
     entities = [
         StockEntity::class,

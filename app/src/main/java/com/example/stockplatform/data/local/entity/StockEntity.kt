@@ -11,6 +11,6 @@ data class StockEntity(
     val changeAmount: Double,
     val changePercentage: String,
     val volume: String,
-    val type: String, // "gainer", "loser", "active", or "search"
+    val type: String,
     val lastUpdated: Long = System.currentTimeMillis()
 )

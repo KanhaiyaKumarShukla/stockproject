@@ -15,6 +15,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.delay
 import javax.inject.Singleton
 
+/*
 class MockApiService : ApiService {
     private val gson = Gson()
 
@@ -643,3 +644,6 @@ object NetworkModule {
 
     }
 }
+
+*/
+
