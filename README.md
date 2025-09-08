@@ -163,87 +163,158 @@ The API key is securely stored in local.properties and accessed through BuildCon
 ### 🏠 Home/Explore Screen
 The main dashboard displaying top gainers, losers, and most active stocks with beautiful card layouts.
 
-<div align="center">
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/><br/>
+      <sub>Explore Screen (Light Theme)</sub>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/><br/>
+      <sub>Explore Screen (Dark Theme)</sub>
+    </td>
+  </tr>
+</table>
 
-  <figure style="display:inline-block; margin:10px;">
-    <img src="images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/>
-    <figcaption>Explore Screen (Light Theme)</figcaption>
-  </figure>
-
-  <figure style="display:inline-block; margin:10px;">
-    <img src="images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/>
-    <figcaption>Explore Screen (Dark Theme)</figcaption>
-  </figure>
-
-</div>
 
 
 
 ### 📈 Top Gainers
 Grid view of best performing stocks with percentage changes and interactive navigation.
 
-<div align="center">
-  <img src="images/gaineres_light_1.jpg" width="300" alt="Top Gainers Light Theme"/>
-  <img src="images/gainers_dark_1.jpg" width="300" alt="Top Gainers Dark Theme"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/explore_light_1.jpg" width="300" alt="Explore Screen Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Explore Screen (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/explore_dark_1.jpg" width="300" alt="Explore Screen Dark Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Explore Screen (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
+
 
 
 ### 📉 Top Losers
 Clean display of worst performing stocks with clear visual indicators.
 
-<div align="center">
-  <img src="images/losers_light_1.jpg" width="300" alt="Top Losers Light Theme"/>
-  <img src="images/losers_dark_1.jpg" width="300" alt="Top Losers Dark Theme"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/losers_light_1.jpg" width="300" alt="Top Losers Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Top Losers (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/losers_dark_1.jpg" width="300" alt="Top Losers Dark Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Top Losers (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
+
 
 ### 🔥 Most Active Stocks
 Showcase of most traded stocks with volume information and modern UI design.
 
-<div align="center">
-  <img src="images/active_light_1.jpg" width="300" alt="Most Active Light Theme"/>
-  <img src="images/active_stock_1.jpg" width="300" alt="Most Active Stocks"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/active_light_1.jpg" width="300" alt="Most Active Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Most Active (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/active_stock_1.jpg" width="300" alt="Most Active Stocks"/><br/>
+      <div style="font-size:14px; font-weight:500;">Most Active (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
 
 
 ### 📊 Stock Details & Charts
 Comprehensive stock information with interactive charts and watchlist management.
 
-<div align="center">
-  <img src="images/stock_light_1.jpg" width="300" alt="Stock Details Light Theme"/>
-  <img src="images/stock_dark_1.jpg" width="300" alt="Stock Details Dark Theme"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/stock_light_1.jpg" width="300" alt="Stock Details Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Stock Details (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/stock_dark_1.jpg" width="300" alt="Stock Details Dark Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Stock Details (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
 
-<div align="center">
-  <img src="images/stock_light_2.jpg" width="300" alt="Stock Charts Light Theme"/>
-  <img src="images/stock_dark_2.jpg" width="300" alt="Stock Charts Dark Theme"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/stock_light_2.jpg" width="300" alt="Stock Charts Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Stock Charts (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/stock_dark_2.jpg" width="300" alt="Stock Charts Dark Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Stock Charts (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
 
 
 ### 📋 Watchlist Management
 Create and manage multiple watchlists with intuitive UI and seamless stock addition.
 
-<div align="center">
-  <img src="images/watchlists_light.jpg" width="300" alt="Watchlists Light Theme"/>
-  <img src="images/watchlists_dark.jpg" width="300" alt="Watchlists Dark Theme"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/watchlists_light.jpg" width="300" alt="Watchlists Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Watchlists (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/watchlists_dark.jpg" width="300" alt="Watchlists Dark Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Watchlists (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
 
-<div align="center">
-  <img src="images/watchlist_light.jpg" width="300" alt="Watchlist Detail Light Theme"/>
-  <img src="images/watchlist_dark.jpg" width="300" alt="Watchlist Detail Dark Theme"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/watchlist_light.jpg" width="300" alt="Watchlist Detail Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Watchlist Detail (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/watchlist_dark.jpg" width="300" alt="Watchlist Detail Dark Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Watchlist Detail (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
 
 
 ### ➕ Add to Watchlist Dialog
 Smart dialog for adding stocks to existing watchlists or creating new ones.
 
-<div align="center">
-  <img src="images/watchlist_dialog_light_1.jpg" width="300" alt="Add to Watchlist Light Theme"/>
-  <img src="images/watchlist_dialog_dark.jpg" width="300" alt="Add to Watchlist Dark Theme"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/watchlist_dialog_light_1.jpg" width="300" alt="Add to Watchlist Light Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Add to Watchlist (Light Theme)</div>
+    </td>
+    <td align="center" style="padding:5px;">
+      <img src="images/watchlist_dialog_dark.jpg" width="300" alt="Add to Watchlist Dark Theme"/><br/>
+      <div style="font-size:14px; font-weight:500;">Add to Watchlist (Dark Theme)</div>
+    </td>
+  </tr>
+</table>
 
-<div align="center">
-  <img src="images/watchlist_dialog_light_2.jpg" width="300" alt="Watchlist Dialog Options"/>
-</div>
+<table align="center">
+  <tr>
+    <td align="center" style="padding:5px;">
+      <img src="images/watchlist_dialog_light_2.jpg" width="300" alt="Watchlist Dialog Options"/><br/>
+      <div style="font-size:14px; font-weight:500;">Watchlist Dialog Options</div>
+    </td>
+  </tr>
+</table>
 
 
 ## 🗄️ Database Schema
